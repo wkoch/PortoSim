@@ -125,7 +125,6 @@ const Mundo = (() => {
   const LARG = [9.5, 11, 9, 8, 6.8, 5, 7, 5], CORV = [0x63666b, 0x676a6f, 0x74767a, 0x7e7f81, 0x969088, 0xa19b92, 0x6d7075, 0xc0b6a4];
   const vias = D.vias.map(v => ({ c: v[0], n: v[1] < 0 ? '' : D.nv[v[1]], um: v[2], ponte: v[3], p: pares(v[4]) }));
   { const m = new Malha(80000); for (const v of vias) { const y = .24 + .035 * (7 - v.c); if (v.ponte) m.fita(v.p, LARG[v.c] + 2, y - .03, rgb(0xd2cdc2), 5, 1); m.fita(v.p, LARG[v.c], y, rgb(CORV[v.c]), v.c < 4 ? 7 : 5, LARG[v.c] * .45); }
-    for (const t of D.trilhos) m.fita(pares(t[1]), 3.4, t[0] ? .52 : .56, rgb(t[0] ? 0x9c9286 : 0x857a70), t[0] ? 5 : 8);
     poeMalha(m, { mat: matDuplo }); }
 
   // ---------- rotas ----------
@@ -135,6 +134,18 @@ const Mundo = (() => {
   const rotas = {}, trens = {}; for (const k in D.rotas) rotas[k] = new Rota(pares(D.rotas[k])); for (const k in D.trens) trens[k] = new Rota(pares(D.trens[k]));
   // o traçado calculado da pera segue além da agulha e dá uma segunda volta; aqui ele termina quando fecha a primeira
   { const r = trens.pera, [x, y] = geo(-25.50583, -48.51373), ate = (a, b) => new Rota(r.p.filter((_, i) => r.s[i] >= a && r.s[i] <= b)), i = r.s.find(s => s > 3000), v = ate(i, 5200); trens.pera = ate(0, i + v.perto(x, y).s); trens.pera.agulha = ate(0, 2600).perto(x, y).s; }
+  // Moegão: dentro do prédio as linhas são retas; fora dele a rota volta aos poucos ao traçado do mapa. MOEGA dá o canto e o giro do prédio
+  const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, MG = Porto.MOEGA, cM = Math.cos(MG.t), sM = Math.sin(MG.t), daMoega = (u, v) => [MG.o[0] + u * cM - v * sM, MG.o[1] + u * sM + v * cM], naMoega = (x, y) => [(x - MG.o[0]) * cM + (y - MG.o[1]) * sM, -(x - MG.o[0]) * sM + (y - MG.o[1]) * cM];
+  { const r = trens.pera, o = {}, c = daMoega(MG.L / 2, MG.eixo), s0 = r.perto(...c).s, ag = r.agulha, p = []; for (let s = 0; s < r.L; s += 6) { r.em(s, o); let q = [o.x, o.y]; if (Math.abs(s - s0) < 220) { const [u, v] = naMoega(...q), w = 1 - suave(MG.L / 2 + 14, MG.L / 2 + 90, Math.abs(u - MG.L / 2)); q = daMoega(u, v + (MG.eixo - v) * w); } p.push(q); } p.push(r.p.at(-1)); const a = r.em(ag, {}); trens.pera = new Rota(p); trens.pera.agulha = trens.pera.perto(a.x, a.y).s; if (trens.pera.agulha > 3000) trens.pera.agulha = ag; }
+  // as três linhas da pera saem da agulha, abrem até 6 m e fecham na volta
+  const abrePera = s => { const r = trens.pera; return suave(r.agulha + 10, r.agulha + 190, s) * (1 - suave(r.L - 190, r.L - 10, s)); };
+  const trilhosV = []; // [desativado, pontos]: trilhos como são desenhados; simulacao.js prende os trens a eles
+  { const r = trens.pera, o = {}, linhas = [-1, 0, 1].map(k => { const p = []; for (let s = r.agulha; s < r.L; s += 5) { r.em(s, o); const d = k * 6 * abrePera(s); p.push([o.x - o.dy * d, o.y + o.dx * d]); } p.push(r.p.at(-1)); return p; }), vol = new Rota(r.p.filter((_, i) => r.s[i] >= r.agulha)), dn = linhas.map(p => new Rota(p));
+    const encosta = q => { let m = 1e9, b = q; for (const l of dn) { const z = l.perto(...q); if (z.d < m) { m = z.d; b = l.em(z.s, {}); b = [b.x, b.y]; } } return m < 9 ? [b] : []; };
+    for (const [z, a] of D.trilhos) { const R = new Rota(pares(a)), pts = []; for (let s = 0; s < R.L; s += 4) { R.em(s, o); pts.push([o.x, o.y, o.dx, o.dy]); } R.em(R.L, o); pts.push([o.x, o.y, o.dx, o.dy]); let u = null; const solta = () => { if (u && u.length > 2) trilhosV.push([z, u]); u = null; };
+      for (const q of pts) { const e = vol.perto(q[0], q[1]), g = vol.em(e.s, {}), fora = !(e.d < 6 * abrePera(e.s + r.agulha) + 2.6 && Math.abs(g.dx * q[2] + g.dy * q[3]) > .9); if (fora) { if (!u) u = q === pts[0] ? [] : encosta(q); u.push([q[0], q[1]]); } else if (u) { u.push(...encosta(q)); solta(); } } solta(); }
+    for (const p of linhas) trilhosV.push([0, p]); }
+  { const m = new Malha(60000); for (const [z, p] of trilhosV) m.fita(p, 3.4, z ? .52 : .56, rgb(z ? 0x9c9286 : 0x857a70), z ? 5 : 8); poeMalha(m, { mat: matDuplo }); }
   // os caminhões do cais entram pelos Portões 3, 4 e 5 (figuras 35 e 36 do PDZ)
   { const G = n => window.PORTO.portoes.find(p => p[0] === n)[1], ate = (r, x, y) => { const s = r.perto(x, y).s; return r.p.filter((_, i) => r.s[i] < s - 4); }, p3 = G('Portão 3'), p4 = G('Portão 4'), p5 = G('Portão 5'), g = rotas.g212.p;
     rotas.g204 = new Rota([...ate(rotas.g208, p3[0] - 14, p3[1] - 6), [p3[0] - 12, p3[1] - 5.5], [p3[0] - 2, p3[1] - 4.5], ...Porto.pista('Portão 3'), [p3[0] + 12, 2503]]);
@@ -153,14 +164,15 @@ const Mundo = (() => {
   const QX = 7, QY = 5, lotes = Array.from({ length: QX * QY }, () => new Malha(30000)), lote = (x, y) => lotes[Math.min(QY - 1, Math.max(0, Math.floor((y - Y0) / (Y1 - Y0) * QY))) * QX + Math.min(QX - 1, Math.max(0, Math.floor((x - X0) / (X1 - X0) * QX)))];
   const hist = geo(-25.5207, -48.5075), noCentro = (x, y, k) => k === 3 && Math.hypot(x - hist[0], y - hist[1]) < 780 ? 2 : k; // no centro, prédio grande é comércio, não galpão
   const conta = { total: 0, casas: 0, cam: 0, tr: 0, ambos: 0 };
-  const centroMoega = geo(-25.50643, -48.50458); let tMoega = .98; { const r = trens.pera, q = r.em(r.perto(...centroMoega).s, {}); centroMoega[0] = q.x; centroMoega[1] = q.y; tMoega = Math.atan2(q.dy, q.dx); }
+  const centroMoega = daMoega(MG.L / 2, MG.eixo), tMoega = MG.t;
   const conferir = (x, y, A, k) => { conta.total++; const f = flag(x, y); if (k !== 3 && k !== 4 && A < 700) { conta.casas++; if (f & 1) conta.cam++; if (f & 2) conta.tr++; if (f === 3) conta.ambos++; return f * 16; } return 0; };
   Porto.ajusta(D); for (let i = 0, R = D.R; i < R.length; i += 6) {
     const x = R[i] * U, y = R[i + 1] * U, w = R[i + 2] * U, h = R[i + 3] * U, t = R[i + 4] / 100, k = noCentro(x, y, R[i + 5]), A = w * h, H = hash(i + 1), H2 = hash(i + 7.3), H3 = hash(i + 3.1), m = lote(x, y);
-    if (Porto.cede(x, y) || Math.hypot(x - centroMoega[0], y - centroMoega[1]) < 48) continue; // cede lugar às construções de porto.js
-    const F = conferir(x, y, A, k), c = Math.cos(t), s = Math.sin(t), a = w / 2, b = h / 2, P = (p, q, z) => [x + p * c - q * s, z, -(y + p * s + q * c)];
+    if (Porto.cede(x, y) || Math.hypot(x - centroMoega[0], y - centroMoega[1]) < 48) continue; // cede lugar às construções de porto.js e marcos.js
+    const F = conferir(x, y, A, k); if (Marcos.cede(x, y)) continue; const c = Math.cos(t), s = Math.sin(t), a = w / 2, b = h / 2, P = (p, q, z) => [x + p * c - q * s, z, -(y + p * s + q * c)];
     const paredes = (z, cor, kp, o = 0) => { m.q(P(-a, -b, o), P(a, -b, o), P(a, -b, z), P(-a, -b, z), cor, kp); m.q(P(a, -b, o), P(a, b, o), P(a, b, z), P(a, -b, z), cor, kp); m.q(P(a, b, o), P(-a, b, o), P(-a, b, z), P(a, b, z), cor, kp); m.q(P(-a, b, o), P(-a, -b, o), P(-a, -b, z), P(-a, b, z), cor, kp); };
     const duasAguas = (z, dz, cor, kt, cp, kp) => { const e = .5; m.q(P(-a - e, -b - e, z), P(a + e, -b - e, z), P(a + e, 0, z + dz), P(-a - e, 0, z + dz), cor, kt); m.q(P(a + e, b + e, z), P(-a - e, b + e, z), P(-a - e, 0, z + dz), P(a + e, 0, z + dz), cor, kt); m.t(P(a, -b, z), P(a, b, z), P(a, 0, z + dz), cp, kp); m.t(P(-a, b, z), P(-a, -b, z), P(-a, 0, z + dz), cp, kp); };
+    if (Marcos.desenha(m, { x, y, w, h, t, k, F, H, H2, H3, A, P, i })) continue;
     if (k === 3) { // galpão: arqueado quando largo, como nos terminais
       const fx = Porto.naFaixa(x, y), z = Math.min(12, 5 + Math.sqrt(A) * .075), cor = fx ? esc(TFAIXA, H) : esc(GALP, H), cp = fx ? AZULP : esc(PGALP, H2); if (fx) { paredes(z * .7, AZULP, 2); paredes(z, LARANJA, 5, z * .7); } else paredes(z, cp, 2);
       if (h > 24) { const N = 6, dz = Math.min(17, h * .26), arc = j => { const q = j / N * Math.PI; return [-Math.cos(q) * (b + .6), z + Math.sin(q) ** .8 * dz]; }; for (let j = 0; j < N; j++) { const [q0, z0] = arc(j), [q1, z1] = arc(j + 1); m.q(P(-a - .6, q0, z0), P(a + .6, q0, z0), P(a + .6, q1, z1), P(-a - .6, q1, z1), cor, 4); m.q(P(a, q0, z), P(a, q1, z), P(a, q1, z1), P(a, q0, z0), cp, 2); m.q(P(-a, q1, z), P(-a, q0, z), P(-a, q0, z0), P(-a, q1, z1), cp, 2); } m.cx(x, y, w * .96, 2.6, t, z + dz - .5, z + dz + 2, rgb(0x8f8780), 5); }
@@ -171,7 +183,7 @@ const Mundo = (() => {
     else { const col = k === 7, z = A < 60 ? 2.9 : col ? (H3 < .55 ? 6.4 : 3.8) : H3 < .16 ? 6.1 : 3.2, laje = H > .93, cp = esc(col ? COLON : PAREDE, H2), cor = laje ? rgb(0xcfc9bd) : H < (col ? .85 : .6) ? esc(TELHA, H2 * 7 % 1) : esc(FIBRO, H2 * 5 % 1); if (laje) m.cx(x, y, w, h, t, 0, z + .5, cp, 1 + F, cor, 5 + F); else { paredes(z, cp, 1 + F); duasAguas(z, Math.min(3.1, h * .2), cor, 3 + F, cp, 5 + F); } }
   }
   D.P.forEach(([k0, r], i) => { const p = pares(r); let A = 0, cx = 0, cy = 0; for (let j = 0; j < p.length; j++) { const a = p[j], b = p[(j + 1) % p.length]; A += a[0] * b[1] - b[0] * a[1]; cx += a[0]; cy += a[1]; } if (A < 0) p.reverse(); A = Math.abs(A / 2); cx /= p.length; cy /= p.length; const k = noCentro(cx, cy, k0); if (Porto.cede(cx, cy) || Math.hypot(cx - centroMoega[0], cy - centroMoega[1]) < 48) return;
-    const F = conferir(cx, cy, A, k), H = hash(i + 91), H2 = hash(i + 33), z = k === 3 ? Math.min(13, 6 + Math.sqrt(A) * .07) : k === 2 ? 4 + 3.4 * Math.floor(H * 2.6) : k === 7 && H > .5 ? 6.4 : 3.4, m = lote(cx, cy), cp = k === 3 ? esc(PGALP, H2) : esc(k === 7 ? COLON : PAREDE, H2), kp = k === 3 ? 2 : k === 2 ? 10 : 1;
+    const F = conferir(cx, cy, A, k); if (Marcos.cede(cx, cy)) return; const H = hash(i + 91), H2 = hash(i + 33), z = k === 3 ? Math.min(13, 6 + Math.sqrt(A) * .07) : k === 2 ? 4 + 3.4 * Math.floor(H * 2.6) : k === 7 && H > .5 ? 6.4 : 3.4, m = lote(cx, cy), cp = k === 3 ? esc(PGALP, H2) : esc(k === 7 ? COLON : PAREDE, H2), kp = k === 3 ? 2 : k === 2 ? 10 : 1;
     for (let j = 0; j < p.length; j++) { const a = p[j], b = p[(j + 1) % p.length]; m.q([a[0], 0, -a[1]], [b[0], 0, -b[1]], [b[0], z, -b[1]], [a[0], z, -a[1]], cp, kp + F); } m.poli([p], z, k === 3 ? esc(GALP, H) : k === 2 ? rgb(0xc4beb3) : H < .55 ? esc(TELHA, H2) : esc(FIBRO, H2), (k === 3 ? 4 : 5) + F); });
   for (let i = 0; i < D.Tq.length; i += 4) { const x = D.Tq[i] * U, y = D.Tq[i + 1] * U, r = D.Tq[i + 2] * U, s = D.Tq[i + 3], q = Porto.noSilo(x, y); lote(x, y).cil(x, y, r, 0, q ? (r > 12 ? 40 : 22) : s ? 24 : Math.min(14, 6 + r * .55), rgb(q ? (r > 12 ? 0xcbbf9f : 0xa9a79e) : s ? 0xc6b9a8 : 0xf3f1ec), rgb(q ? 0xb3a88c : s ? 0xa89a8b : 0xdedbd4), 6, r > 8 ? 18 : 12, r * (q ? .4 : .16)); }
 
@@ -207,12 +219,13 @@ const Mundo = (() => {
   // galerias elevadas: trecho [a,b] com apoios
   function galeria(m, pts, y, larg, cor, k = 4) { const porto = m; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], ya = Array.isArray(y) ? y[i - 1] : y, yb = Array.isArray(y) ? y[i] : y, L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, h = larg / 2, H = larg * .85, P = (s, v, z) => [a[0] + dx * s - dy * v, ya + (yb - ya) * s / L + z, -(a[1] + dy * s + dx * v)], c = rgb(cor);
       m.q(P(0, -h, 0), P(L, -h, 0), P(L, -h, H), P(0, -h, H), c, k); m.q(P(L, h, 0), P(0, h, 0), P(0, h, H), P(L, h, H), c, k); m.q(P(0, -h, H), P(L, -h, H), P(L, h, H), P(0, h, H), c, k); m.q(P(L, -h, 0), P(L, h, 0), P(L, h, H), P(L, -h, H), c, 5); m.q(P(0, h, 0), P(0, -h, 0), P(0, -h, H), P(0, h, H), c, 5);
-      for (let s = 14; s < L - 6; s += 34) { const z = ya + (yb - ya) * s / L; porto.cx(a[0] + dx * s, a[1] + dy * s, 1.6, larg * .9, Math.atan2(dy, dx), 0, z, rgb(0x8c8881), 5); } } }
+      for (let s0 = 14; s0 < L - 6; s0 += 34) { const livre = s => trilhosV.every(([, q]) => q.every((w, j) => { if (!j) return true; const A = q[j - 1], X = a[0] + dx * s, N = a[1] + dy * s, vx = w[0] - A[0], vy = w[1] - A[1]; if (Math.abs(X - A[0]) > 40 || Math.abs(N - A[1]) > 40) return true; const k = Math.max(0, Math.min(1, ((X - A[0]) * vx + (N - A[1]) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(X - A[0] - k * vx, N - A[1] - k * vy) > 3.4; })), s = [0, 2, -2, 4, -4, 6, -6, 8, -8, 10, -10, 12, -12].map(k => s0 + k).find(k => k > 5 && k < L - 5 && livre(k)); if (s === undefined) continue; const z = ya + (yb - ya) * s / L; porto.cx(a[0] + dx * s, a[1] + dy * s, 1.6, larg * .9, Math.atan2(dy, dx), 0, z, rgb(0x8c8881), 5); } } }
   poeMalha(porto, { sombra: true });
 
   // ---------- arquitetura do porto (porto.js) ----------
   const moegao = new THREE.Group(); cena.add(moegao);
   const obra = Porto.monta({ Malha, rgb, hash, poeMalha, matDuplo, galeria, cena, moegao, trens, rotas, vias, Rota, D, pares, uLarg, lote, lim: [X0, X1, Y0, Y1], centro: centroMoega, tMoega, cont: h => esc(CONT, h % 1), cumeeira: (x, y) => { let m = 1e9, r = [x, y, 20]; for (let i = 0, R = D.R; i < R.length; i += 6) { if (R[i + 5] !== 3 || R[i + 2] * R[i + 3] * U * U < 1200) continue; const X = R[i] * U, Y = R[i + 1] * U; if (Porto.cede(X, Y)) continue; const w = R[i + 2] * U, h = R[i + 3] * U, t = R[i + 4] / 100, c = Math.cos(t), s = Math.sin(t), a = Math.max(3 - w / 2, Math.min(w / 2 - 3, (x - X) * c + (y - Y) * s)), px = X + a * c, py = Y + a * s, d = Math.hypot(px - x, py - y); if (d < m) { m = d; r = [px, py, Math.min(12, 5 + Math.sqrt(w * h) * .075) + (h > 24 ? Math.min(17, h * .26) + 1.6 : h * .16)]; } } return r; }, nCais: x => { let a = 0, b = cais.L; while (b - a > 1) { const q = (a + b) / 2; cais.em(q, o).x < x ? a = q : b = q; } return o.y; } });
+  const bairros = Marcos.monta({ Malha, rgb, Rota, poeMalha, matDuplo, D, vias, luzes });
   const PORTOES = window.PORTO.portoes.map(([n, [x, y]]) => [n, ...paraGeo(x, y)]), TORRES = Porto.RAMO.filter(r => r[3]).map(r => [r[3], ...paraGeo(r[1], r[2])]);
 
   // ---------- vagas do pátio ----------
@@ -222,8 +235,8 @@ const Mundo = (() => {
 
   const malhasPredios = lotes.map(m => m.n && poeMalha(m, { sombra: true }));
   // ---------- árvores ----------
-  { const T = []; for (let i = 0; i < D.arv.length; i += 3) if (!Porto.dentro(window.PORTO.patio.cont, D.arv[i] * U, D.arv[i + 1] * U)) T.push([D.arv[i] * U, D.arv[i + 1] * U, D.arv[i + 2]]); T.push(...obra.arv); const n = T.length, ge = new THREE.IcosahedronGeometry(1, 0), a = new THREE.InstancedMesh(ge, comLuz(new THREE.MeshLambertMaterial({ flatShading: true })), n), M = new THREE.Matrix4(), C = new THREE.Color(), cs = [[0x3f7f5d, 0x4f8d62, 0x36745a], [0x4c8446, 0x5b9350, 0x3f763f], [0x6fa24e, 0x7fae58, 0x5f9548], [0x4c8446, 0x5b9350, 0x477a43]];
-    for (let i = 0; i < n; i++) { const t = T[i][2], h = hash(i + .5), r = (t === 2 ? 2.6 : t === 3 ? 3.4 : 6.5) + h * (t === 2 ? 1.8 : t === 3 ? 2 : 5); M.makeScale(r, r * .8, r); M.setPosition(T[i][0], r * .55, -T[i][1]); a.setMatrixAt(i, M); a.setColorAt(i, C.setHex(cs[t][Math.floor(h * 3)])); } a.receiveShadow = true; a.frustumCulled = false; cena.add(a); }
+  { const T = []; for (let i = 0; i < D.arv.length; i += 3) if (!Porto.dentro(window.PORTO.patio.cont, D.arv[i] * U, D.arv[i + 1] * U) && !Marcos.semArvore(D.arv[i] * U, D.arv[i + 1] * U)) T.push([D.arv[i] * U, D.arv[i + 1] * U, D.arv[i + 2]]); T.push(...obra.arv, ...bairros.arv); const n = T.length, ge = new THREE.IcosahedronGeometry(1, 0), a = new THREE.InstancedMesh(ge, comLuz(new THREE.MeshLambertMaterial({ flatShading: true })), n), M = new THREE.Matrix4(), C = new THREE.Color(), cs = [[0x3f7f5d, 0x4f8d62, 0x36745a], [0x4c8446, 0x5b9350, 0x3f763f], [0x6fa24e, 0x7fae58, 0x5f9548], [0x4c8446, 0x5b9350, 0x477a43], [0x3a7444, 0x44814b, 0x336a40], [0x3f7f5d, 0x4f8d62, 0x36745a]];
+    for (let i = 0; i < n; i++) { const t = T[i][2], h = hash(i + .5), r = [6.5, 6.5, 2.6, 3.4, 4.2, 4.4][t] + h * [5, 5, 1.8, 2, 1.4, 2.6][t]; M.makeScale(r, r * .8, r); M.setPosition(T[i][0], t === 4 ? r * .5 + 3.4 : r * .55, -T[i][1]); a.setMatrixAt(i, M); a.setColorAt(i, C.setHex(cs[t][Math.floor(h * 3)])); } a.receiveShadow = true; a.frustumCulled = false; cena.add(a); }
 
   // ---------- fitas de rota (largura constante na tela) ----------
   const fitas = {};
@@ -234,5 +247,5 @@ const Mundo = (() => {
     gr.visible = false; cena.add(gr); return fitas[nome] = gr; }
   const passagens = D.passagens.map((p, i) => ({ i, x: p[0] * U, y: p[1] * U, n: p[2] }));
   const nomes = D.nomes.map(n => ({ n: n[0], x: n[1] * U, y: n[2] * U, r: n[3] * U }));
-  return { cena, sol, ceu, luzes, comLuz, caixas, uni, uLarg, geo, paraGeo, Rota, rotas, trens, vias, vagas, passagens, nomes, conta, moegao, camadas: obra.camadas, TORRES, PORTOES, BERCOS, fita, fitas, cais, lim: [X0, X1, Y0, Y1], centroMoega, malhasPredios };
+  return { cena, sol, ceu, luzes, comLuz, caixas, uni, uLarg, geo, paraGeo, Rota, rotas, trens, vias, trilhosV, abrePera, vagas, passagens, nomes, conta, moegao, camadas: obra.camadas, bairros, TORRES, PORTOES, BERCOS, fita, fitas, cais, lim: [X0, X1, Y0, Y1], centroMoega, malhasPredios };
 })();

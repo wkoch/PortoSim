@@ -80,7 +80,7 @@ const Sim = (() => {
   const comp = n => n * P.vagaoM + 22;
   const RAMAL = ['sPort', 'sCar', 'sErm', 'sTcp', 'sLoop', 'sRio', 'sPasa']; let trava = [null, null], prox = 0, ult = 0;
   function reiniciaTrens() { trem.length = 0; trava = [null, null]; prox = 0; ult = 0; for (const p of PN) { p.fechada = false; p.max = 0; }
-    if (E.moegao) { const L = rt.linhaPera.r.L, per = 3 * 86400 * P.vagoesTrem / P.vagoesMoeg; for (let k = 0; k < 3; k++) trem.push({ tipo: 'pera', rt: rt.linhaPera, n: P.vagoesTrem, desl: (k - 1) * 5.2, fase: k / 3, per, s: 0, L }); }
+    if (E.moegao) { const L = rt.linhaPera.r.L, per = 3 * 86400 * P.vagoesTrem / P.vagoesMoeg; for (let k = 0; k < 3; k++) trem.push({ tipo: 'pera', rt: rt.linhaPera, n: P.vagoesTrem, desl: (k - 1) * 6, fase: k / 3, per, s: 0, L }); }
     else { for (let k = 0; k < 5; k++) trem.push({ tipo: 'corte', k, n: P.corte, est: 'patio', rt: rt.patio, s: T.patio.L - 60 - k * 14, desl: (k - 2) * 4.6, t: 200 + k * 420, ram: k % RAMAL.length, g: k % 2 }); trem.push({ tipo: 'linha', rt: rt.linhaPatio, n: P.vagoesTrem, s: rt.linhaPatio.r.L * .35, desl: 0 }); } }
   // Moegão: horário cíclico; entra, percorre a pera, descarrega andando devagar e sai pela mesma linha
   function posPera(t) { const c = t.rt, L = c.r.L, M = rt.pera.r, sm = L - M.L + M.perto(...W.centroMoega).s, len = comp(t.n), s0 = Math.max(sm, L - M.L + M.perto(pnPorId.A4.x, pnPorId.A4.y).s + len + 16), f = ((E.t / t.per + t.fase) % 1) * t.per, tE = s0 / P.vTrem, descarga = Math.min(4 * 3600, t.per - 2 * tE - 1500), vD = (sm + len - s0) / descarga; // PREMISSA: o trem só começa a descarga lenta depois de liberar a A4, para respeitar os 10 a 15 min publicados
@@ -105,7 +105,15 @@ const Sim = (() => {
   // depois de fechar a pera, o trem volta pela mesma linha: s além do fim é medido de volta a partir da agulha
   const sAgulha = () => rt.linhaPera.r.L - rt.pera.r.L + T.pera.agulha;
   let sA = null; const saida = (t, s) => t.rt.r.L + ((sA ??= sAgulha()) - s);
-  function pontoTrem(t, s, p) { const r = t.rt.r; if (t.tipo === 'pera' && s > r.L) { r.em((sA ??= sAgulha()) - (s - r.L), p); p.dx = -p.dx; p.dy = -p.dy; p.x += p.dy * 4.5; p.y -= p.dx * 4.5; p.fora = r.L - s + sA < 0; } else { r.em(s, p); p.fora = s < 0; const d = t.tipo === 'pera' ? t.desl * Math.max(0, Math.min(1, (s - (sA ??= sAgulha())) / 200)) : t.desl * (t.tipo === 'corte' ? Math.max(.0, Math.min(1, (s - 250) / 300)) : 1); p.x -= p.dy * d; p.y += p.dx * d; } return p; }
+  // cada trem corre sobre um trilho desenhado: ao longo da rota, trilha() escolhe o trilho paralelo mais perto do afastamento pedido e só troca de linha onde duas se encontram
+  const malha = new Map(); for (const [z, p] of W.trilhosV) if (!z) for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], q = [a[0], a[1], b[0] - a[0], b[1] - a[1]], n = Math.ceil(Math.hypot(q[2], q[3]) / 15) || 1, vis = new Set(); for (let k = 0; k <= n; k++) { const c = Math.floor((a[0] + q[2] * k / n) / 30) * 9999 + Math.floor((a[1] + q[3] * k / n) / 30); if (vis.has(c)) continue; vis.add(c); malha.has(c) ? malha.get(c).push(q) : malha.set(c, [q]); } }
+  function trilha(r, alvo) { const N = Math.ceil(r.L / 5) + 1, o = {}, C = []; for (let i = 0; i < N; i++) { r.em(i * 5, o); const f = []; const ci = Math.floor(o.x / 30), cj = Math.floor(o.y / 30); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of malha.get((ci + a) * 9999 + cj + b) || []) { const l = Math.hypot(q[2], q[3]) || 1; if (Math.abs(q[2] * o.dx + q[3] * o.dy) / l < .8) continue; const u = ((o.x - q[0]) * o.dx + (o.y - q[1]) * o.dy) / (q[2] * o.dx + q[3] * o.dy); if (u < -.02 || u > 1.02) continue; const d = -(q[0] + q[2] * u - o.x) * o.dy + (q[1] + q[3] * u - o.y) * o.dx; if (Math.abs(d) < 11 && !f.some(e => Math.abs(e - d) < .15)) f.push(d); } C.push(f.length ? f : [0]); }
+    let K = C[0].map(c => Math.abs(c) * 9); const V = []; for (let i = 1; i < N; i++) { const q = i * 5 < 240 ? 0 : alvo, v = [], n = C[i].map(c => { let m = 1e18, b = 0; C[i - 1].forEach((e, j) => { const d = Math.abs(c - e), k = K[j] + (d < .9 ? d * .1 : 20 + d * 12); if (k < m) { m = k; b = j; } }); v.push(b); return m + Math.abs(c - q) * .05; }); V.push(v); K = n; }
+    let j = 0; K.forEach((c, i) => { if (c < K[j]) j = i; }); const R = new Float32Array(N); for (let i = N - 1; i >= 0; i--) { R[i] = C[i][j]; if (i) j = V[i - 1][j]; } return R; }
+  const desvio = (rt, alvo, s) => { const c = rt.tri ??= {}, a = c[alvo] ??= trilha(rt.r, alvo), i = Math.max(0, Math.min(a.length - 1.001, s / 5)), k = Math.floor(i); return a[k] + (a[k + 1] - a[k]) * (i - k); };
+  function pontoTrem(t, s, p) { const r = t.rt.r, pera = t.tipo === 'pera'; let d, volta = false; if (pera && s > r.L) { volta = true; s = (sA ??= sAgulha()) - (s - r.L); d = s < sA - 40 ? desvio(t.rt, 4.5, s) : desvio(t.rt, 4.5, sA - 40) * Math.max(0, (sA - s) / 40); }
+    else if (pera && s > (sA ??= sAgulha()) - 40) d = s > sA ? t.desl * W.abrePera(s - r.L + T.pera.L) : desvio(t.rt, t.desl, sA - 40) * (sA - s) / 40; else d = desvio(t.rt, t.tipo === 'corte' && t.rt !== rt.patio ? Math.max(-4.6, Math.min(4.6, t.desl)) : t.desl, s);
+    r.em(s, p); p.fora = s < 0; p.x -= p.dy * d; p.y += p.dx * d; if (volta) { p.dx = -p.dx; p.dy = -p.dy; } return p; }
 
   // ---------- carros: passeio aleatório na malha viária ----------
   const arestas = [], saidas = new Map(); let carros = [];
@@ -125,5 +133,5 @@ const Sim = (() => {
   function aquece(h) { for (let i = 0; i < h * 3600; i += 6) { E.t += 6; trens(6); } }
   function ateFechar() { for (let i = 0; i < 1800; i++) { E.t += 6; trens(6); if (PN.filter(p => p.fechada && p.fica && p.cais).length > 0) return; } }
   E.t = 6 * 3600; reinicia(); reiniciaTrens(); aquece(2);
-  return { P, E, PN, pnPorId, via, vaga, trem, arestas, RAMAL, comp, pontoTrem, fila, parados, passo, aquece, ateFechar, reinicia, reiniciaTrens, semeiaCarros, get carros() { return carros; }, get noPatio() { return noPatio; } };
+  return { P, E, rtT: rt, PN, pnPorId, via, vaga, trem, arestas, RAMAL, comp, pontoTrem, fila, parados, passo, aquece, ateFechar, reinicia, reiniciaTrens, semeiaCarros, get carros() { return carros; }, get noPatio() { return noPatio; } };
 })();

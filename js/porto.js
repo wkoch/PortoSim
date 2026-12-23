@@ -9,6 +9,8 @@ const Porto = (() => {
   const ENTRADA = { 'Portão 3': 5, 'Portão 4': 6.1, 'Portão 5': 5 }; // eixo da pista de entrada, a leste da cabine
   for (const [k, p] of [['Portão 3', [1677, 2430.4]], ['Portão 4', [2135.5, 2399.6]], ['Portão 5', [2618, 2467]]]) O.portoes.find(q => q[0] === k)[1] = p;
   const SILAO = [2771.2, 2232.9, 150.5, 42.1, .15], TAGUARE = [2126.5, 2231, 77.5, 30.5, -2.18], PEDRO = [1621, 2453, 68, 18.6, -.09], OSIRIS = [2098.5, 2411, 27.7, 16.6, .02], PATIO = O.patio.cont, GUARITA = [-2233.5, -1617, 35.1, 11.2, 1.314];
+  // Moegão: canto sul, giro, comprimento e eixo das três linhas, lidos no satélite e nas fotos da entrega (dez/2026)
+  const MOEGA = { o: [3082.2, 2081.6], t: .825, L: 77, eixo: 10 };
   const POSTES = [], FACHADAS = [TAGUARE, PEDRO, OSIRIS].map(p => [p[0], p[1], p[2] * .5 + 22]); // iluminação noturna: torres de luz [x, n, altura] e palácios [x, n, raio]
   // edificações do mapa que dão lugar às desenhadas aqui: [x, y, raio]
   const CEDE = [...Object.values(COBERTURA).map(c => [c[0], c[1], 9]), [PEDRO[0], PEDRO[1], 8], [1577.5, 2453, 6], [2099, 2412, 12], [SILAO[0], SILAO[1], 20], [2796, 2308, 14], [TAGUARE[0], TAGUARE[1], 12], [3037.5, 2125.5, 6], [3070, 2133, 6], [3063, 2113, 6], [2757.5, 2453.5, 6], [2721.5, 2441.5, 6], [2682.5, 1800.5, 6]];
@@ -181,7 +183,7 @@ const Porto = (() => {
     patio(K, F, m, chao, arv);
     moega(K, F, matDuplo);
     // cerca da pera ferroviária, entre os trilhos e a rua
-    { const r = trens.pera, o = {}, s0 = r.perto(2700, 2040).s, s1 = r.perto(3140, 2230).s, a = Math.min(s0, s1), b = Math.max(s0, s1), p = []; for (let s = a; s <= b; s += 14) { r.em(s, o); const e = o.x - o.dy * 16, f = o.y + o.dx * 16, g = o.x + o.dy * 16, h = o.y - o.dx * 16, fora = Math.hypot(e - 2950, f - 2170) > Math.hypot(g - 2950, h - 2170) ? [e, f] : [g, h]; if (Math.hypot(fora[0] - K.centro[0], fora[1] - K.centro[1]) < 82) { alambrado(m, p, 3, COR.branco); p.length = 0; } else p.push(fora); } alambrado(m, p, 3, COR.branco); }
+    { const r = trens.pera, o = {}, s0 = r.perto(2700, 2040).s, s1 = r.perto(3140, 2230).s, a = Math.min(s0, s1), b = Math.max(s0, s1), p = []; for (let s = a; s <= b; s += 14) { r.em(s, o); const e = o.x - o.dy * 16, f = o.y + o.dx * 16, g = o.x + o.dy * 16, h = o.y - o.dx * 16, rua = ([x, n]) => K.vias.some(v => v.c < 5 && v.p.some((q, i) => { if (!i) return false; const A = v.p[i - 1], X = q[0] - A[0], Y = q[1] - A[1], k = Math.max(0, Math.min(1, ((x - A[0]) * X + (n - A[1]) * Y) / (X * X + Y * Y || 1))); return Math.hypot(x - A[0] - k * X, n - A[1] - k * Y) < 7.5; })), fora = Math.hypot(e - 2950, f - 2170) > Math.hypot(g - 2950, h - 2170) ? [e, f] : [g, h]; if (rua(fora) || Math.hypot(fora[0] - K.centro[0], fora[1] - K.centro[1]) < 82) { alambrado(m, p, 3, COR.branco); p.length = 0; } else p.push(fora); } alambrado(m, p, 3, COR.branco); }
     poeMalha(chao, { mat: matDuplo }); poeMalha(m, { sombra: true, mat: matDuplo });
     return { muros: L, arv, camadas: camadas(K, L) };
   }
@@ -217,17 +219,26 @@ const Porto = (() => {
   // chegada, terminal e, quando não é a cumeeira de um armazém, a altura (casa: a ponta ganha uma casa de transferência apoiada no chão)
   const RAMO = [['T22', 2372, 2369, 'Cargill (PAR15)'], ['T02', 2745, 2398, 'BTG Pactual (PAR14)'], ['T03', 2948, 2443, 'Amaggi e LDC (PAR25)'], ['T15', 3071, 2350, '', 42], ['T17', 2836.5, 2247, '', 30], ['T10', 2390, 2107, 'Cotriguaçu'], ['T08', 2836, 2116, 'Coamo (PAR40 e 41)', 16, 1], ['T09', 2588, 1967, 'Rocha'], ['T09', 2752, 1938, 'Coamo', 18, 1], ['S1', 2453, 1524, 'Gransol', 27.5, 2], ['S4', 2531, 1629, 'Interalli'], ['T20', 1931, 1978, 'AGTL', 18.5, 2], ['S5', 1745, 1884, 'Cimbessul']];
   function moega(K, F, mat) {
-    const { rgb, Malha, galeria, trens } = K, { COR, cx } = F, g = new Malha(30000), M = O.moe, [x, n] = K.centro, t = K.tMoega, q = F.P(x, n, t), esc = rgb(0x565c5f), Y = { E01: 40 }, y = k => Y[k] ?? 25, W = 78, H = 32;
-    // galpão da descarga: revestimento grafite com frisos brancos, laje escura com guarda-corpo amarelo, trens atravessando
-    cx(g, x, n, t, 0, 0, W, H, 0, 13, esc, 13, rgb(0x4c4a46)); for (const v of [-1, 1]) { cx(g, x, n, t, 0, v * (H / 2 - .3), W, .35, 13, 14.3, COR.amarelo); cx(g, x, n, t, v * (W / 2 - .3), 0, .35, H, 13, 14.3, COR.amarelo); for (const l of [-8.6, 0, 8.6]) cx(g, x, n, t, v * (W / 2 + .1), l, .4, 5.6, .4, 7.6, rgb(0x25292b)); }
-    for (let i = 0; i < 6; i++) { const [a, , b] = q(6 + i * 3.6, 7, 0); g.cil(a, -b, 1.1, 13, 20, rgb(0x8b9296), rgb(0x6d7478), 5, 8); }
-    // pátio de concreto das entradas de via
-    for (const v of [-1, 1]) cx(g, x, n, t, v * (W / 2 + 20), 0, 40, H, .16, .2, rgb(0xd5d3cd));
-    const [ex, en] = M.E01; F.torre(g, ex, en, t, 31, 4, 1); cx(g, ex, en, t, 0, 0, 21, 15, 0, 47, esc, 13, rgb(0x57534d)); cx(g, ex, en, t, 0, -11, 14, 8, 14, 22, rgb(0xc77a3a), 14, rgb(0x9aa0a3));
-    // prédio de comando e subestação
-    const cd = [(M.T06[0] + ex) / 2 + 12, (M.T06[1] + en) / 2 - 2], tc = Math.atan2(M.T06[1] - en, M.T06[0] - ex); g.cx(...cd, 30, 11, tc, 0, 7.4, COR.branco, 10, rgb(0xe9e8e2)); const [sx, sn] = [M.T06[0] - 34, M.T06[1] - 44]; F.duasAguas(g, sx, sn, 38, 14, tc, 5.4, 2.4, rgb(0x9aa3a8), COR.branco, 2);
-    for (const l of GAL) for (let i = 1; i < l.length; i++) galeria(g, [M[l[i - 1]], M[l[i]]], [y(l[i - 1]), y(l[i])], 6.6, 0xa9b1b5, 9);
-    for (const k in M) if (k !== 'moega' && k !== 'E01') { const v = GAL.find(l => l.includes(k)), i = v.indexOf(k), a = M[v[Math.max(0, i - 1)]], b = M[v[Math.min(v.length - 1, i + 1)]]; F.torre(g, ...M[k], Math.atan2(b[1] - a[1], b[0] - a[0]), 36, 11.5); }
+    const { rgb, Malha, galeria, trens } = K, { COR } = F, g = new Malha(30000), M = O.moe, t = MOEGA.t, c = Math.cos(t), s = Math.sin(t), L = MOEGA.L, em = (u, v) => [MOEGA.o[0] + u * c - v * s, MOEGA.o[1] + u * s + v * c];
+    const cx = F.cx, bl = (u0, u1, v0, v1, y0, y1, cor, k, topo, kt) => { const [x, n] = em((u0 + u1) / 2, (v0 + v1) / 2); g.cx(x, n, u1 - u0, v1 - v0, t, y0, y1, cor, k, topo, kt); };
+    const chapa = rgb(0xc4c5bf), pilar = rgb(0xf1f0ea), laje = rgb(0xb9b1a2), viga = rgb(0xd9d6cc), H = 13, TB = [55.5, L, 20, 34.7];
+    M.E01 = em(66, 27.4);
+    // altura das correias em cada torre; junto à torre dos elevadores uma chega embaixo e a outra sai em cima
+    const Y = { T06: 34, T05: 31, T07: 27 }, y = k => Y[k] ?? 25, yE = { T06: 24, T07: 16 };
+    // piso das vias, paredes de chapa com pilares brancos, laje com guarda-corpo amarelo; as pontas são abertas para as três linhas
+    bl(-14, L + 14, -.5, 20.5, .16, .3, rgb(0xcfccc3), 5); bl(0, L, 0, .5, 2.2, H, chapa, 14); bl(0, L, .1, .5, .3, 2.2, rgb(0x55605f), 5); bl(0, TB[0], 19.7, 20.2, .3, H, chapa, 14);
+    for (let u = 0; u <= L + .1; u += L / 14) { bl(u - .7, u + .7, -.45, 0, .3, H + .2, pilar, 5); if (u < TB[0]) bl(u - .7, u + .7, 20.2, 20.65, .3, H + .2, pilar, 5); }
+    bl(0, L, 0, 20.2, H - 1.2, H, viga, 5, laje); for (const [a, b, d, e] of [[0, L, 0, .3], [0, TB[0], 19.9, 20.2], [0, .3, 0, 20.2], [L - .3, L, 0, 20.2]]) bl(a, b, d, e, H, H + 1.3, COR.amarelo, 5);
+    for (const u of [.8, L - .8]) { for (const v of [.7, 7, 13, 19.5]) bl(u - .7, u + .7, v - .6, v + .6, .3, H - 1, pilar, 5); bl(u - .4, u + .4, .5, 19.7, 9.4, 10.2, COR.amarelo, 5); }
+    // torre dos elevadores e base fechada atrás das linhas
+    bl(...TB, .3, H, rgb(0xaeb0ab), 14, laje); bl(TB[0] + .3, TB[1] - .3, TB[2] + 1, TB[3] - .3, H, 47, chapa, 14, rgb(0xa19c90)); for (let i = 0; i < 5; i++) { const u = TB[0] + 1 + i * 4.85; for (const v of [TB[2] + .8, TB[3] - .2]) bl(u - .6, u + .6, v - .25, v + .25, H, 47.2, pilar, 5); } for (let i = 0; i < 4; i++) { const v = TB[2] + 1.4 + i * 4.3; for (const u of [TB[0] + .2, TB[1] - .2]) bl(u - .25, u + .25, v - .6, v + .6, H, 47.2, pilar, 5); }
+    bl(TB[0] + .2, TB[1] - .2, TB[2] + .9, TB[3] - .2, 47, 48, pilar, 5, rgb(0xb3aea2)); g.cx(...em(66, 14.5), 9, 5, t, H, H + 3.2, rgb(0xd86a2a), 5);
+    // exaustores do despoeiramento
+    for (let i = 0; i < 8; i++) { const [a, b] = em(70.5, 2.6 + i * 2.1); g.cil(a, b, .75, H, 22, rgb(0xb4babd), rgb(0x8f979b), 5, 8); g.cil(a, b, 1.05, 18.6, 20.2, rgb(0xa2a9ad), rgb(0x8f979b), 5, 8); }
+    // prédio de comando: dois andares, branco com faixas cinza
+    { const cd = [(M.T06[0] + M.E01[0]) / 2 + 11, (M.T06[1] + M.E01[1]) / 2 - 1], tc = Math.atan2(M.T06[1] - M.E01[1], M.T06[0] - M.E01[0]), fx = rgb(0x8f8a84); g.cx(...cd, 34, 10, tc, 0, 9, rgb(0xeceae4), 10, rgb(0xd9d7d0)); for (const h of [0, 4.2, 8.4]) g.cx(...cd, 34.3, 10.3, tc, h, h + .9, fx, 5); const [sx, sn] = [M.T06[0] - 34, M.T06[1] - 44]; F.duasAguas(g, sx, sn, 38, 14, tc, 5.4, 2.4, rgb(0x9aa3a8), COR.branco, 2); }
+    for (const l of GAL) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i]; galeria(g, [M[a], M[b]], [a === 'E01' ? yE[b] : y(a), b === 'E01' ? yE[a] : y(b)], 6.6, 0xc9ccca, 9); }
+    for (const k in M) if (k !== 'moega' && k !== 'E01') { const v = GAL.find(l => l.includes(k)), i = v.indexOf(k), a = M[v[Math.max(0, i - 1)]], b = M[v[Math.min(v.length - 1, i + 1)]]; F.torre(g, ...M[k], Math.atan2(b[1] - a[1], b[0] - a[0]), y(k) + 11, 11.5); }
     for (const [k, rx, rn, , h, casa] of RAMO) { const f = h ? [rx, rn, h] : K.cumeeira(rx, rn), t = Math.atan2(f[1] - M[k][1], f[0] - M[k][0]); galeria(g, [M[k], f], [24, f[2]], 4.4, 0xa9b1b5, 9); if (casa === 1) F.casa(g, f[0], f[1], t, 9, 8, h - 6, h + 4, rgb(0x9fa7ab)); else if (!h || casa) cx(g, f[0], f[1], t, 0, 0, 7, 6, f[2] - 3, f[2] + 5.6, rgb(0x9fa7ab), 2, rgb(0x8f989e)); }
     // balanças ferroviárias
     for (const [a, b] of [[2300, 2196], [3030, 2318]]) { const r = trens.pera, o = {}; r.em(r.perto(a, b).s, o); g.cx(o.x, o.y, 58, 15, Math.atan2(o.dy, o.dx), .3, .6, rgb(0x57b6bd)); }
@@ -248,5 +259,5 @@ const Porto = (() => {
     const A = window.AREAS, arr = O.par.map(([id, p]) => { const i = A.lista[id], cor = A.perfis[i.f][1], prev = i.t === 'd'; return { id, i, p, c: meio(p), a: chapa(p, 1.5, cor, prev ? .3 : .55, 6), l: lisa([denso([...p, p[0], p[1]])], prev ? cor : 0xffffff, prev ? 3 : 2.2, .8, 3, .95, true), op: prev ? .3 : .55 }; });
     return { pol: [...pol], arr, muros: [lisa(L.map(l => denso(l.p)), 0x173f86, 2.6, .6, 4.6, .95, false)], murosFortes: [lisa(L.map(l => denso(l.p)), 0x1b4fc0, 5, 1.4, 5, 1, true)], dentro };
   }
-  return { vagaLivre, ajusta, cede, naFaixa, noSilo, pista, monta, GAL, RAMO, POSTES, FACHADAS, dados: O, dentro };
+  return { pecas, vagaLivre, ajusta, cede, naFaixa, noSilo, pista, monta, GAL, RAMO, MOEGA, POSTES, FACHADAS, dados: O, dentro };
 })();

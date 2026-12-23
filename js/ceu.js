@@ -35,7 +35,7 @@ const Ceu = (() => {
     const o = {}, LARG = [9.5, 11, 9, 8, 6.8]; W.postes = [];
     for (const v of [...W.vias].sort((a, b) => a.c - b.c)) { if (v.c > 4) continue; const r = new W.Rota(v.p), passo = v.c < 4 ? 34 : 38; let lado = 1; for (let s = Math.min(8, r.L / 2); s < r.L; s += passo) { r.em(s, o); const d = LARG[v.c] / 2 + 1, x = o.x + o.dy * d * lado, n = o.y - o.dx * d * lado; if (vago(x, n, 21)) { const t = v.c < 4 ? 1 : 0, bx = -o.dy * lado, bn = o.dx * lado; W.postes.push([x, n, bx, bn]); L.push([x + bx * 2.6, n + bn * 2.6, 8.3, t ? 24 : 20, t]); } lado = -lado; } }
     L.push(...W.luzes); for (const [x, n, h] of Porto.POSTES) L.push([x, n, h, 74, 1]);
-    for (const [, [x, n]] of Porto.dados.portoes) L.push([x, n, 5, 34, 1]); for (const [x, n, r] of Porto.FACHADAS) L.push([x, n, 0, r, 0]); L.push([...W.centroMoega, 0, 80, 1]);
+    for (const [, [x, n]] of Porto.dados.portoes) L.push([x, n, 5, 34, 1]); for (const [x, n, r] of [...Porto.FACHADAS, ...Marcos.FACHADAS]) L.push([x, n, 0, r, 0]); L.push([...W.centroMoega, 0, 80, 1]);
   }
   // mapa de luz visto de cima: todo material consulta esta textura, então milhares de postes custam uma leitura
   { const [X0, X1, Y0, Y1] = W.lim, movel = /Android|iPhone|iPad/.test(navigator.userAgent), w = movel ? 2048 : 4096, h = Math.round(w * (Y1 - Y0) / (X1 - X0)), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { alpha: false }), k = w / (X1 - X0); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
