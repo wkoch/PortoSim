@@ -120,7 +120,7 @@ const Mundo = (() => {
   // os caminhões do cais entram pelos Portões 3, 4 e 5 (figuras 35 e 36 do PDZ)
   { const G = n => window.PORTO.portoes.find(p => p[0] === n)[1], ate = (r, x, y) => { const s = r.perto(x, y).s; return r.p.filter((_, i) => r.s[i] < s - 4); }, p3 = G('Portão 3'), p4 = G('Portão 4'), p5 = G('Portão 5'), g = rotas.g212.p;
     rotas.g204 = new Rota([...ate(rotas.g208, p3[0] - 14, p3[1] - 6), [p3[0] - 12, p3[1] - 5.5], [p3[0] - 2, p3[1] - 4.5], ...Porto.pista('Portão 3'), [p3[0] + 12, 2503]]);
-    rotas.g208 = new Rota([...ate(rotas.g208, 2137, 2363), [2137, 2364], ...Porto.pista('Portão 4'), [p4[0] + 2, 2467]]);
+    rotas.g208 = new Rota([...ate(rotas.g208, 2137, 2363), [2139, 2366], ...Porto.pista('Portão 4'), [p4[0] + 4, 2467]]);
     rotas.g212 = new Rota([...ate(rotas.g212, 2600.5, 2446.4), [p5[0] - 13, p5[1] - 20], ...Porto.pista('Portão 5'), [p5[0] - 8, p5[1] + 60]]); }
 
   // ---------- edificações ----------
