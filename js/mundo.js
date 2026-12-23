@@ -193,11 +193,12 @@ const Mundo = (() => {
   // ---------- arquitetura do porto (porto.js) ----------
   const moegao = new THREE.Group(); cena.add(moegao);
   const obra = Porto.monta({ Malha, rgb, hash, poeMalha, matDuplo, galeria, cena, moegao, trens, rotas, vias, Rota, D, pares, uLarg, lote, lim: [X0, X1, Y0, Y1], centro: centroMoega, tMoega, cont: h => esc(CONT, h % 1), cumeeira: (x, y) => { let m = 1e9, r = [x, y, 20]; for (let i = 0, R = D.R; i < R.length; i += 6) { if (R[i + 5] !== 3 || R[i + 2] * R[i + 3] * U * U < 1200) continue; const X = R[i] * U, Y = R[i + 1] * U; if (Porto.cede(X, Y)) continue; const w = R[i + 2] * U, h = R[i + 3] * U, t = R[i + 4] / 100, c = Math.cos(t), s = Math.sin(t), a = Math.max(3 - w / 2, Math.min(w / 2 - 3, (x - X) * c + (y - Y) * s)), px = X + a * c, py = Y + a * s, d = Math.hypot(px - x, py - y); if (d < m) { m = d; r = [px, py, Math.min(12, 5 + Math.sqrt(w * h) * .075) + (h > 24 ? Math.min(17, h * .26) + 1.6 : h * .16)]; } } return r; }, nCais: x => { let a = 0, b = cais.L; while (b - a > 1) { const q = (a + b) / 2; cais.em(q, o).x < x ? a = q : b = q; } return o.y; } });
-  const PORTOES = window.PORTO.portoes.map(([n, [x, y]]) => [n, ...paraGeo(x, y)]), TORRES = Object.values(Porto.RAMO).filter(r => r[2]).map(r => [r[2], ...paraGeo(r[0], r[1])]);
+  const PORTOES = window.PORTO.portoes.map(([n, [x, y]]) => [n, ...paraGeo(x, y)]), TORRES = Porto.RAMO.filter(r => r[3]).map(r => [r[3], ...paraGeo(r[1], r[2])]);
 
   // ---------- vagas do pátio ----------
   const vagas = []; for (const f of D.faixas) { const r = new Rota(pares(f)); for (let s = 5; s < r.L - 4; s += 5.4) for (const l of [-1, 1]) { r.em(s, o); const a = Math.atan2(o.dy, o.dx) + l * 1.12; vagas.push([o.x - o.dy * l * 11.5, o.y + o.dx * l * 11.5, Math.cos(a), Math.sin(a)]); } }
-  { const p = 1000 / vagas.length; let k = 0; const u = vagas.filter(() => { k += p; if (k >= 1) { k -= 1; return true; } return false; }); vagas.length = 0; vagas.push(...u.slice(0, 1000)); }
+  { const v = vagas.filter(Porto.vagaLivre); vagas.length = 0; vagas.push(...v); }
+  { const p = 1000 / vagas.length; let k = 0; const u = vagas.filter(() => { k += p; if (k > .999999) { k -= 1; return true; } return false; }); vagas.length = 0; vagas.push(...u.slice(0, 1000)); }
 
   const malhasPredios = lotes.map(m => m.n && poeMalha(m, { sombra: true }));
   // ---------- árvores ----------
