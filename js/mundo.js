@@ -119,9 +119,9 @@ const Mundo = (() => {
   { const r = trens.pera, [x, y] = geo(-25.50583, -48.51373), ate = (a, b) => new Rota(r.p.filter((_, i) => r.s[i] >= a && r.s[i] <= b)), i = r.s.find(s => s > 3000), v = ate(i, 5200); trens.pera = ate(0, i + v.perto(x, y).s); trens.pera.agulha = ate(0, 2600).perto(x, y).s; }
   // os caminhões do cais entram pelos Portões 3, 4 e 5 (figuras 35 e 36 do PDZ)
   { const G = n => window.PORTO.portoes.find(p => p[0] === n)[1], ate = (r, x, y) => { const s = r.perto(x, y).s; return r.p.filter((_, i) => r.s[i] < s - 4); }, p3 = G('Portão 3'), p4 = G('Portão 4'), p5 = G('Portão 5'), g = rotas.g212.p;
-    rotas.g204 = new Rota([...ate(rotas.g208, p3[0] - 12, p3[1] - 22), [p3[0] - 12, p3[1] - 21], [p3[0] - 3, p3[1] - 15], [p3[0], p3[1]], [p3[0] + 3, p3[1] + 40], [p3[0] + 5, 2503]]);
-    rotas.g208 = new Rota([...ate(rotas.g208, p4[0] - 4, p4[1] - 34), [p4[0] - 4, p4[1] - 33], p4, [p4[0] - 3, p4[1] + 30], [p4[0] - 5, 2467]]);
-    rotas.g212 = new Rota([...ate(rotas.g212, p5[0] - 14, p5[1] - 42), [p5[0] - 12, p5[1] - 40], [p5[0] - 4, p5[1] - 22], p5, [p5[0] - 6, p5[1] + 38]]); }
+    rotas.g204 = new Rota([...ate(rotas.g208, p3[0] - 14, p3[1] - 6), [p3[0] - 12, p3[1] - 5.5], [p3[0] - 2, p3[1] - 4.5], ...Porto.pista('Portão 3'), [p3[0] + 12, 2503]]);
+    rotas.g208 = new Rota([...ate(rotas.g208, 2137, 2363), [2137, 2364], ...Porto.pista('Portão 4'), [p4[0] + 2, 2467]]);
+    rotas.g212 = new Rota([...ate(rotas.g212, 2600.5, 2446.4), [p5[0] - 13, p5[1] - 20], ...Porto.pista('Portão 5'), [p5[0] - 8, p5[1] + 60]]); }
 
   // ---------- edificações ----------
   // grade de proximidade às rotas de caminhões e aos trilhos (impacto na cidade)
@@ -137,7 +137,7 @@ const Mundo = (() => {
   const conta = { total: 0, casas: 0, cam: 0, tr: 0, ambos: 0 };
   const centroMoega = geo(-25.50643, -48.50458); let tMoega = .98; { const r = trens.pera, q = r.em(r.perto(...centroMoega).s, {}); centroMoega[0] = q.x; centroMoega[1] = q.y; tMoega = Math.atan2(q.dy, q.dx); }
   const conferir = (x, y, A, k) => { conta.total++; const f = flag(x, y); if (k !== 3 && k !== 4 && A < 700) { conta.casas++; if (f & 1) conta.cam++; if (f & 2) conta.tr++; if (f === 3) conta.ambos++; return f * 16; } return 0; };
-  for (let i = 0, R = D.R; i < R.length; i += 6) {
+  Porto.ajusta(D); for (let i = 0, R = D.R; i < R.length; i += 6) {
     const x = R[i] * U, y = R[i + 1] * U, w = R[i + 2] * U, h = R[i + 3] * U, t = R[i + 4] / 100, k = noCentro(x, y, R[i + 5]), A = w * h, H = hash(i + 1), H2 = hash(i + 7.3), H3 = hash(i + 3.1), m = lote(x, y);
     if (Porto.cede(x, y) || Math.hypot(x - centroMoega[0], y - centroMoega[1]) < 48) continue; // cede lugar às construções de porto.js
     const F = conferir(x, y, A, k), c = Math.cos(t), s = Math.sin(t), a = w / 2, b = h / 2, P = (p, q, z) => [x + p * c - q * s, z, -(y + p * s + q * c)];
@@ -192,7 +192,7 @@ const Mundo = (() => {
 
   // ---------- arquitetura do porto (porto.js) ----------
   const moegao = new THREE.Group(); cena.add(moegao);
-  const obra = Porto.monta({ Malha, rgb, hash, poeMalha, matDuplo, galeria, cena, moegao, trens, rotas, vias, Rota, D, pares, uLarg, lote, lim: [X0, X1, Y0, Y1], centro: centroMoega, tMoega, cont: h => esc(CONT, h % 1), nCais: x => { let a = 0, b = cais.L; while (b - a > 1) { const q = (a + b) / 2; cais.em(q, o).x < x ? a = q : b = q; } return o.y; } });
+  const obra = Porto.monta({ Malha, rgb, hash, poeMalha, matDuplo, galeria, cena, moegao, trens, rotas, vias, Rota, D, pares, uLarg, lote, lim: [X0, X1, Y0, Y1], centro: centroMoega, tMoega, cont: h => esc(CONT, h % 1), cumeeira: (x, y) => { let m = 1e9, r = [x, y, 20]; for (let i = 0, R = D.R; i < R.length; i += 6) { if (R[i + 5] !== 3 || R[i + 2] * R[i + 3] * U * U < 1200) continue; const X = R[i] * U, Y = R[i + 1] * U; if (Porto.cede(X, Y)) continue; const w = R[i + 2] * U, h = R[i + 3] * U, t = R[i + 4] / 100, c = Math.cos(t), s = Math.sin(t), a = Math.max(3 - w / 2, Math.min(w / 2 - 3, (x - X) * c + (y - Y) * s)), px = X + a * c, py = Y + a * s, d = Math.hypot(px - x, py - y); if (d < m) { m = d; r = [px, py, Math.min(12, 5 + Math.sqrt(w * h) * .075) + (h > 24 ? Math.min(17, h * .26) + 1.6 : h * .16)]; } } return r; }, nCais: x => { let a = 0, b = cais.L; while (b - a > 1) { const q = (a + b) / 2; cais.em(q, o).x < x ? a = q : b = q; } return o.y; } });
   const PORTOES = window.PORTO.portoes.map(([n, [x, y]]) => [n, ...paraGeo(x, y)]), TORRES = Object.values(Porto.RAMO).filter(r => r[2]).map(r => [r[2], ...paraGeo(r[0], r[1])]);
 
   // ---------- vagas do pátio ----------
