@@ -9,6 +9,7 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 - `index.html`, `css/estilo.css`: página e estilo
 - `js/mundo.js`: desenho da cidade (three.js)
 - `js/porto.js`: muros, portões, pátios, Silão, Moegão, Pátio de Triagem e a camada de áreas
+- `js/ceu.js`: posição do sol e da lua, relógio, clima sorteado e iluminação noturna
 - `js/simulacao.js`: caminhões, trens e passagens em nível; as premissas ficam no início do arquivo
 - `js/app.js`: câmera, painel, cenários e roteiro
 - `dados/cidade.js`: ruas, trilhos e edificações já preparados
@@ -16,6 +17,12 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 - `dados/areas.js`: arrendatário, contrato, prazo e perfil de cada área, editado à mão
 - `ferramentas/preparar.mjs`: gera `dados/cidade.js` a partir do OpenStreetMap e das edificações da Microsoft
 - `ferramentas/porto.py`: gera `dados/porto.js` a partir do KML da poligonal e das coordenadas lidas nas figuras do PDZ
+
+## Norte, sol e clima
+
+- O mapa usa leste e norte em metros a partir de latitude e longitude, então o eixo vertical é o norte verdadeiro. O desvio medido contra o elipsoide WGS84 fica abaixo de 0,03° em toda a maquete
+- A posição do sol vem da data e da hora em Paranaguá (25,51° S, 48,52° O, UTC-3), pelas fórmulas de Meeus. As sombras usam essa direção
+- O clima é sorteado e serve só de ilustração. Posição, cor e alcance dos postes e janelas acesas também são ilustrativos
 
 ## Dados e licenças
 

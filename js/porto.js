@@ -9,6 +9,7 @@ const Porto = (() => {
   const ENTRADA = { 'Portão 3': 5, 'Portão 4': 6.1, 'Portão 5': 5 }; // eixo da pista de entrada, a leste da cabine
   for (const [k, p] of [['Portão 3', [1677, 2430.4]], ['Portão 4', [2135.5, 2399.6]], ['Portão 5', [2618, 2467]]]) O.portoes.find(q => q[0] === k)[1] = p;
   const SILAO = [2771.2, 2232.9, 150.5, 42.1, .15], TAGUARE = [2126.5, 2231, 77.5, 30.5, -2.18], PEDRO = [1621, 2453, 68, 18.6, -.09], OSIRIS = [2098.5, 2411, 27.7, 16.6, .02], PATIO = O.patio.cont, GUARITA = [-2233.5, -1617, 35.1, 11.2, 1.314];
+  const POSTES = [], FACHADAS = [TAGUARE, PEDRO, OSIRIS].map(p => [p[0], p[1], p[2] * .5 + 22]); // iluminação noturna: torres de luz [x, n, altura] e palácios [x, n, raio]
   // edificações do mapa que dão lugar às desenhadas aqui: [x, y, raio]
   const CEDE = [...Object.values(COBERTURA).map(c => [c[0], c[1], 9]), [PEDRO[0], PEDRO[1], 8], [1577.5, 2453, 6], [2099, 2412, 12], [SILAO[0], SILAO[1], 20], [2796, 2308, 14], [TAGUARE[0], TAGUARE[1], 12], [3037.5, 2125.5, 6], [3070, 2133, 6], [3063, 2113, 6], [2757.5, 2453.5, 6], [2721.5, 2441.5, 6], [2682.5, 1800.5, 6]];
   // quiosques e prédios nas cabeceiras dos canteiros da Triagem: nenhuma vaga por cima deles
@@ -67,7 +68,7 @@ const Porto = (() => {
     // torre de transferência com escada em zigue-zague amarela
     function torre(m, x, n, t, alto, lado = 12, base = 13) { for (const a of [-1, 1]) for (const b of [-1, 1]) cx(m, x, n, t, a * lado * .4, b * lado * .4, 1.5, 1.5, 0, base, COR.concreto); cx(m, x, n, t, 0, 0, lado, lado, base, alto, COR.cinza, 2, rgb(0x8f989e)); cx(m, x, n, t, 0, -lado / 2 - .1, 1.1, .5, base, alto, COR.branco);
       const q = P(x, n, t), e = lado / 2 + 1.1; let y = 0, s = 1; while (y < alto - 4) { const y1 = Math.min(alto - 3, y + 4.2), a = s * lado * .3; m.q(q(e, -a, y), q(e, a, y1), q(e, a, y1 + 1.1), q(e, -a, y + 1.1), COR.amarelo, 5); m.q(q(e, a, y1), q(e, -a, y), q(e, -a, y + 1.1), q(e, a, y1 + 1.1), COR.amarelo, 5); cx(m, x, n, t, e, a, 2.2, 2.6, y1 - .3, y1, COR.amarelo); y = y1; s = -s; } }
-    function poste(m, x, n, h = 26) { m.cx(x, n, .8, .8, 0, 0, h, rgb(0x77808a), 5); m.cil(x, n, 2.6, h - .7, h, rgb(0xe9e7de), rgb(0xf7f3dd), 5, 8); }
+    function poste(m, x, n, h = 26) { POSTES.push([x, n, h]); m.cx(x, n, .8, .8, 0, 0, h, rgb(0x77808a), 5); m.cil(x, n, 2.6, h - .7, h, rgb(0xe9e7de), rgb(0xf7f3dd), 5, 8); }
     function duasAguas(m, x, n, L, H, t, z, dz, telha, parede, kp) { const q = P(x, n, t), a = L / 2, b = H / 2, e = .7; cx(m, x, n, t, 0, 0, L, H, 0, z, parede, kp); m.q(q(-a - e, -b - e, z), q(a + e, -b - e, z), q(a + e, 0, z + dz), q(-a - e, 0, z + dz), telha, 4); m.q(q(a + e, b + e, z), q(-a - e, b + e, z), q(-a - e, 0, z + dz), q(a + e, 0, z + dz), telha, 4); m.t(q(a, -b, z), q(a, b, z), q(a, 0, z + dz), parede, 5); m.t(q(-a, b, z), q(-a, -b, z), q(-a, 0, z + dz), parede, 5); }
     return { COR, P, cx, arcos, palacio, portao, budant, passarela, casa, torre, poste, duasAguas };
   }
@@ -247,5 +248,5 @@ const Porto = (() => {
     const A = window.AREAS, arr = O.par.map(([id, p]) => { const i = A.lista[id], cor = A.perfis[i.f][1], prev = i.t === 'd'; return { id, i, p, c: meio(p), a: chapa(p, 1.5, cor, prev ? .3 : .55, 6), l: lisa([denso([...p, p[0], p[1]])], prev ? cor : 0xffffff, prev ? 3 : 2.2, .8, 3, .95, true), op: prev ? .3 : .55 }; });
     return { pol: [...pol], arr, muros: [lisa(L.map(l => denso(l.p)), 0x173f86, 2.6, .6, 4.6, .95, false)], murosFortes: [lisa(L.map(l => denso(l.p)), 0x1b4fc0, 5, 1.4, 5, 1, true)], dentro };
   }
-  return { vagaLivre, ajusta, cede, naFaixa, noSilo, pista, monta, GAL, RAMO, dados: O, dentro };
+  return { vagaLivre, ajusta, cede, naFaixa, noSilo, pista, monta, GAL, RAMO, POSTES, FACHADAS, dados: O, dentro };
 })();

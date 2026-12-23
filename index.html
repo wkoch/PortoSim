@@ -27,17 +27,20 @@
 
 <div id="controles">
   <div role="group" aria-label="Visão">
+    <button id="norteBt" title="Norte. Toque para deixar o norte para cima"><svg viewBox="0 0 24 24" id="bussola"><g id="rosa"><circle r="10.500"/><path class="n" d="M0-9L3.200 0H-3.200z"/><path class="s" d="M0 9L3.200 0H-3.200z"/></g></svg></button>
     <button id="giraE" title="Girar para a esquerda (Q)"><svg viewBox="0 0 24 24"><path d="M5 5v5h5M5.5 10A7.5 7.5 0 1 1 5 14"/></svg></button>
     <button id="giraD" title="Girar para a direita (E)"><svg viewBox="0 0 24 24"><path d="M19 5v5h-5M18.500 10A7.500 7.500 0 1 0 19 14"/></svg></button>
     <button id="mais" title="Aproximar (+)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button id="menos" title="Afastar (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     <button id="nomesBt" aria-pressed="true" title="Mostrar ou esconder nomes"><svg viewBox="0 0 24 24"><path d="M4 5h9l7 7-8 8-8-8zM8.500 9.500h.01"/></svg></button>
   </div>
+  <div><button id="relogio" aria-expanded="false" aria-controls="ceuPainel" title="Céu e clima"><svg viewBox="0 0 24 24"><path id="relogioIc"/></svg><span id="relogioTx">09:00</span></button></div>
   <div role="group" aria-label="Tempo">
     <button id="pausa" title="Pausar ou continuar (espaço)"><svg viewBox="0 0 24 24"><path id="icPausa" d="M8 5v14M16 5v14"/></svg></button>
     <button data-vel="10">10×</button><button data-vel="20">20×</button><button data-vel="60">60×</button>
   </div>
 </div>
+<div id="ceuPainel" role="dialog" aria-label="Céu e clima" hidden></div>
 <a id="creditoCel" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
 <footer id="credito">Mapa: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Edificações: <a href="https://github.com/microsoft/GlobalMLBuildingFootprints">Microsoft</a>. Áreas do porto: <a href="https://www.portosdoparana.pr.gov.br/sites/portos/files/documento/2025-01/pdz_paranagua_alteracao_outubro_24.pdf">PDZ</a>.</footer>
 <script src="js/three.min.js"></script>
@@ -46,6 +49,7 @@
 <script src="dados/areas.js"></script>
 <script src="js/porto.js"></script>
 <script src="js/mundo.js"></script>
+<script src="js/ceu.js"></script>
 <script src="js/simulacao.js"></script>
 <script src="js/app.js"></script>
 </body>
