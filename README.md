@@ -23,7 +23,7 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 - Edificações: [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), licença ODbL 1.0
 - `dados/cidade.js` é uma base derivada dessas duas e segue a mesma ODbL 1.0
 - `dados/porto.js` e `dados/areas.js`: lidos de documentos públicos da Portos do Paraná, o [PDZ de Paranaguá](https://www.portosdoparana.pr.gov.br/sites/portos/files/documento/2025-01/pdz_paranagua_alteracao_outubro_24.pdf) (figuras 7, 33, 35, 40, 41 e 49), a [poligonal da Portaria 65/2023](https://www.portosdoparana.pr.gov.br/sites/portos/files/documento/2023-07/2023_paranagua.zip) e os [contratos de arrendamento](https://www.portosdoparana.pr.gov.br/Pagina/Contratos-de-Arrendamentos). Os contornos têm erro de alguns metros e não servem para medir ou decidir sobre limites
-- Palácios Taguaré, Dom Pedro II e Osiris, Edifício Alfredo Jorge Budant, Portões 3, 4 e 5, Pátio de Triagem e ramos do Moegão: medidas externas e posições lidas em plantas e levantamentos da Portos do Paraná (2013 a 2026). Os arquivos originais e as plantas internas não fazem parte deste repositório
+- Palácios Taguaré, Dom Pedro II e Osiris, Edifício Alfredo Jorge Budant, Portões 3, 4 e 5, Silão, Pátio de Triagem e ramos do Moegão: medidas externas e posições lidas em plantas e levantamentos da Portos do Paraná (2013 a 2026). Os arquivos originais e as plantas internas não fazem parte deste repositório
 - Google Maps e Street View: só referência visual para a arquitetura. Nenhuma imagem ou dado do Google está neste repositório; a página apenas abre links para lá
 - [three.js](https://threejs.org), licença MIT
 

@@ -8,7 +8,7 @@ const Porto = (() => {
   const COBERTURA = { 'Portão 3': [1677, 2462, 28.1, 35.8, -.09], 'Portão 4': [2135.5, 2415.5, 30.3, 22.7, .04], 'Portão 5': [2614.5, 2493, 28.1, 35.8, .14] };
   const ENTRADA = { 'Portão 3': 5, 'Portão 4': 6.1, 'Portão 5': 5 }; // eixo da pista de entrada, a leste da cabine
   for (const [k, p] of [['Portão 3', [1677, 2430.4]], ['Portão 4', [2135.5, 2399.6]], ['Portão 5', [2618, 2467]]]) O.portoes.find(q => q[0] === k)[1] = p;
-  const SILAO = [2761, 2233.5, 130, 35, .15], TAGUARE = [2126.5, 2231, 77.5, 30.5, -2.18], PEDRO = [1621, 2453, 68, 18.6, -.09], OSIRIS = [2098.5, 2411, 27.7, 16.6, .02], PATIO = O.patio.cont, GUARITA = [-2233.5, -1617, 35.1, 11.2, 1.314];
+  const SILAO = [2771.2, 2232.9, 150.5, 42.1, .15], TAGUARE = [2126.5, 2231, 77.5, 30.5, -2.18], PEDRO = [1621, 2453, 68, 18.6, -.09], OSIRIS = [2098.5, 2411, 27.7, 16.6, .02], PATIO = O.patio.cont, GUARITA = [-2233.5, -1617, 35.1, 11.2, 1.314];
   // edificações do mapa que dão lugar às desenhadas aqui: [x, y, raio]
   const CEDE = [...Object.values(COBERTURA).map(c => [c[0], c[1], 9]), [PEDRO[0], PEDRO[1], 8], [1577.5, 2453, 6], [2099, 2412, 12], [SILAO[0], SILAO[1], 20], [2796, 2308, 14], [TAGUARE[0], TAGUARE[1], 12], [3037.5, 2125.5, 6], [3070, 2133, 6], [3063, 2113, 6], [2757.5, 2453.5, 6], [2721.5, 2441.5, 6], [2682.5, 1800.5, 6]];
   // quiosques e prédios nas cabeceiras dos canteiros da Triagem: nenhuma vaga por cima deles
@@ -124,21 +124,29 @@ const Porto = (() => {
     F.duasAguas(m, 1575.5, 2453.5, 17, 10, -.09, 3.6, 1.8, rgb(0xb3a888), COR.azul, 1);
     F.passarela(m, 1588, 2417, -.09, -13.4, 17);
 
-    // ---------- Silão: células amarelas e torre azul ----------
-    { const [x, n, W, H, t] = SILAO, am = rgb(0xdf9f38), am2 = rgb(0xc98a2c), az = rgb(0x3d63a4); const c = Math.cos(t), s = Math.sin(t), q = (a, b) => [x + a * c - b * s, n + a * s + b * c]; cx(m, x, n, t, -20, 0, 88, H - 5, 0, 34, am2, 5);
-      for (let i = 0; i < 11; i++) for (const v of [-1, 1]) m.cil(...q(-60 + i * 8, v * (H / 2 - 4.4)), 4.3, 0, 34, am, am, 14, 10); cx(m, x, n, t, -20, 0, 92, H + 1, 34, 36, rgb(0x8f8a80)); cx(m, x, n, t, -20, 0, 90, H - 9, 36, 44, az, 14, rgb(0xa89f8d), 4); cx(m, x, n, t, 45, 0, 40, H + 8, 0, 56, az, 14, rgb(0x9b9283)); cx(m, x, n, t, 38, 6, 12, 10, 56, 61, rgb(0x8f8a80)); }
+    // ---------- Silão: quatro fileiras de 14 células amarelas, galeria e torre azul a leste ----------
+    // Medidas externas das pranchas da Portos do Paraná; a altura da galeria foi estimada pela sombra na imagem aérea
+    { const [x, n, W, H, t] = SILAO, am = rgb(0xdf9f38), am2 = rgb(0xc98a2c), az = rgb(0x3d63a4), teto = rgb(0xa89f8d), cin = rgb(0x8f8a80), F0 = 7.4, F1 = 43.5, F2 = 52.5, F3 = 61.2, passo = 133.1 / 14, a0 = -W / 2, T = 17.4, tx = W / 2 - T / 2, L = W - T, cm = a0 + L / 2, g = F.P(x, n, t), q = (a, b, w, h, y0, y1, c, k, c2, k2) => cx(m, x, n, t, a, b, w, h, y0, y1, c, k, c2, k2);
+      q(cm, 0, L, H - .8, 0, F0, rgb(0xb98232), 5, am2); q(cm, 0, L - .6, H - 9.4, F0, F1, am2, 5); // base fechada e miolo das células
+      for (let i = 0; i < 14; i++) for (const v of [-1, 1]) { const a = a0 + passo * (i + .5), [px, , pn] = g(a, v * (H / 2 - 5.2), 0); m.cil(px, -pn, passo / 2 - .05, F0, F1, am, rgb(0xe7d3a2), 14, 14); if (i % 2) q(a, v * (H / 2 - .35), 2.4, .3, 0, 3.2, rgb(0x3f464b)); }
+      q(cm, 0, L, 33.6, F1, F1 + .9, cin); q(cm, 0, L, 32.6, F1 + .9, F2, az, 14, teto, 4);
+      q(tx + 2, 0, T + 4, H + .6, 0, 7.6, rgb(0x35568f), 14, cin); q(tx, 0, T, H, 0, F3, az, 14, teto, 4); // torre, mais larga nos três primeiros pisos
+      for (const v of [-1, 1]) { q(tx + v * (T / 2 - .15), 0, .3, H, F3, F3 + 1.1, az); q(tx, v * (H / 2 - .15), T, .3, F3, F3 + 1.1, az); }
+      q(tx, -1.8, 4.3, 9.3, F3, F3 + 3.4, rgb(0xc9c4b6)); q(tx + 4.9, -15.8, 7.4, 10.2, F3, F3 + 2.8, rgb(0xb5b0a3)); { const [px, , pn] = g(tx + 4.6, -18, 0); m.cil(px, -pn, 1.9, F3 + 2.8, F3 + 5.6, rgb(0xdedbd2), rgb(0xf1efe8), 5, 12); }
+      // anexos do lado sul: bombas, oficina e reservatório
+      q(63.8, -27.4, 18, 6.8, 0, 4, COR.branco, 10, rgb(0x5f84b8), 4); q(47.3, -28, 10, 9.4, 0, 4.6, COR.branco, 5, rgb(0x5f84b8), 4); { const [px, , pn] = g(33.9, -27.6, 0); m.cil(px, -pn, 2.4, 0, 9, COR.branco, rgb(0xdedbd4), 5, 14, .4); } }
     // ---------- correias existentes: toda ponta chega a um armazém, silo, torre ou à linha de embarque ----------
     { const C = O.correias, BEGE = 0xb6aa9c, FER = 0x9a7258, fer = rgb(0x8d5a38), sobe = (x, y) => K.cumeeira(x, y), g = (p, larg, cor, dx = 0, dy = 0) => galeria(m, p.map(q => [q[0] + dx, q[1] + dy]), p.map(q => q[2]), larg, cor), z = (p, h) => [p[0], p[1], h];
       const casinha = ([x, n, y], t = .15) => cx(m, x, n, t, 0, 0, 7, 6, y - 3, y + 5.6, rgb(0xada294), 2, rgb(0x8f8780));
       const chega = p => { const q = sobe(...p); casinha(q); return q; };
       // corredor leste: três galerias da casa de transferência do Silão até a linha de embarque
       for (const v of [-13, 0, 13]) g([z(C[0][0], v ? 22 : 24), z(C[0][1], v ? 22 : 24)], 5, 0xb0a698, v); F.casa(m, 2836, 2297, .15, 44, 15, 15, 31); F.casa(m, C[0][1][0], C[0][1][1] - 4, .16, 42, 14, 13, 30, fer);
-      g([[2836, 2299, 24], [2815, 2250, 34]], 5, BEGE); for (const v of [-7, 5]) g(C[1].map(p => z(p, 17)), 5, FER, 0, v); for (const p of [C[1][0], C[1][2]]) F.casa(m, p[0], p[1] - 1, .15, 9, 19, 12, 24, fer);
+      g([[2836, 2299, 24], [2835, 2252.6, 34]], 5, BEGE); for (const v of [-7, 5]) g(C[1].map(p => z(p, 17)), 5, FER, 0, v); for (const p of [C[1][0], C[1][2]]) F.casa(m, p[0], p[1] - 1, .15, 9, 19, 12, 24, fer);
       // PAR15 e Cotriguaçu até o corredor
       const q15 = chega([2543, 2332]); g([q15, z(C[2][0], 22), z(C[2][1], 22), [2828, 2364, 22]], 4.6, BEGE); F.casa(m, C[2][0][0], C[2][0][1], .17, 10, 10, 15, 29); F.casa(m, 2817, 2362.8, .11, 9, 9, 15, 30);
       const c1 = chega([2277, 2063]), c2 = sobe(2334, 2140); g([c1, c2, z(C[8][1], 22), z(C[2][0], 22)], 4.6, BEGE); F.casa(m, ...C[8][1], .6, 9, 9, 15, 28);
       // linha do norte do Silão e linha da R. Des. Ermelino de Leão, que entra no topo do Silão
-      g(C[3].map(p => z(p, 21)), 4.6, BEGE); g([z(C[3][0], 21), [2534, 2227.4, 21]], 4.6, BEGE); F.casa(m, ...C[3][0], .16, 9, 9, 15, 28); const T12 = O.moe.T12; g([z(T12, 22), z(C[6][1], 21), z(C[7][0], 21), [2703, 2225, 38]], 4.6, BEGE); F.casa(m, ...C[7][0], .14, 10, 10, 15, 28); F.casa(m, 2534, 2227.4, .14, 8, 8, 15, 27);
+      g(C[3].map(p => z(p, 21)), 4.6, BEGE); g([z(C[3][0], 21), [2534, 2227.4, 21]], 4.6, BEGE); F.casa(m, ...C[3][0], .16, 9, 9, 15, 28); const T12 = O.moe.T12; g([z(T12, 22), z(C[6][1], 21), z(C[7][0], 21), [2697.8, 2237, 47]], 4.6, BEGE); F.casa(m, ...C[7][0], .14, 10, 10, 15, 28); F.casa(m, 2534, 2227.4, .14, 8, 8, 15, 27);
       // dela para o sul, até os armazéns da R. Barão do Rio Branco
       const q7 = chega([2592, 1925]); g([z(C[7][0], 21), z(C[7][1], 24), q7], 4.6, BEGE); F.casa(m, ...C[7][1], .6, 10, 10, 16, 31);
       // da Coamo, sobre a Av. da Costeira, até o armazém ao sul
@@ -206,7 +214,7 @@ const Porto = (() => {
   // torres dos ramos longos, que correm sobre a rua, e chegadas em cada terminal: mapa de berços e projetos da Portos do Paraná (jan/2026)
   Object.assign(O.moe, { T19: [2694, 1936], S1: [2436, 1574], S2: [2853, 1982], S3: [2742, 1971], S4: [2523, 1664], S5: [1780, 1884] });
   // chegada, terminal e, quando não é a cumeeira de um armazém, a altura (casa: a ponta ganha uma casa de transferência apoiada no chão)
-  const RAMO = [['T22', 2372, 2369, 'Cargill (PAR15)'], ['T02', 2745, 2398, 'BTG Pactual (PAR14)'], ['T03', 2948, 2443, 'Amaggi e LDC (PAR25)'], ['T15', 3071, 2350, '', 42], ['T17', 2815, 2246, '', 30], ['T10', 2390, 2107, 'Cotriguaçu'], ['T08', 2836, 2116, 'Coamo (PAR40 e 41)', 16, 1], ['T09', 2588, 1967, 'Rocha'], ['T09', 2752, 1938, 'Coamo', 18, 1], ['S1', 2453, 1524, 'Gransol', 27.5, 2], ['S4', 2531, 1629, 'Interalli'], ['T20', 1931, 1978, 'AGTL', 18.5, 2], ['S5', 1745, 1884, 'Cimbessul']];
+  const RAMO = [['T22', 2372, 2369, 'Cargill (PAR15)'], ['T02', 2745, 2398, 'BTG Pactual (PAR14)'], ['T03', 2948, 2443, 'Amaggi e LDC (PAR25)'], ['T15', 3071, 2350, '', 42], ['T17', 2836.5, 2247, '', 30], ['T10', 2390, 2107, 'Cotriguaçu'], ['T08', 2836, 2116, 'Coamo (PAR40 e 41)', 16, 1], ['T09', 2588, 1967, 'Rocha'], ['T09', 2752, 1938, 'Coamo', 18, 1], ['S1', 2453, 1524, 'Gransol', 27.5, 2], ['S4', 2531, 1629, 'Interalli'], ['T20', 1931, 1978, 'AGTL', 18.5, 2], ['S5', 1745, 1884, 'Cimbessul']];
   function moega(K, F, mat) {
     const { rgb, Malha, galeria, trens } = K, { COR, cx } = F, g = new Malha(30000), M = O.moe, [x, n] = K.centro, t = K.tMoega, q = F.P(x, n, t), esc = rgb(0x565c5f), Y = { E01: 40 }, y = k => Y[k] ?? 25, W = 78, H = 32;
     // galpão da descarga: revestimento grafite com frisos brancos, laje escura com guarda-corpo amarelo, trens atravessando
