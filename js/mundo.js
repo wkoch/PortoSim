@@ -20,7 +20,7 @@ const Mundo = (() => {
     v(x, y, z, nx, ny, nz, c, u, w, l, k) { const n = this.n++; this.p.set([x, y, z], n * 3); this.no.set([nx * 127, ny * 127, nz * 127, 0], n * 4); this.c.set([c[0], c[1], c[2], 255], n * 4); this.d.set([u, w, l, k], n * 4); return n; }
     // quadrilátero a,b,c,d anti-horário visto de fora; u = comprimento, v = altura
     q(a, b, c, d, cor, k = 0, v0 = 0, v1 = null) {
-      this.cresce(4, 6); const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+      this.cresce(4, 6); const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], e = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]) < 1e-3 ? c : d, vx = e[0] - a[0], vy = e[1] - a[1], vz = e[2] - a[2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
       const l = Math.hypot(ux, uy, uz), h = v1 ?? v0 + Math.hypot(vx, vy, vz), n = this.n;
       this.v(...a, nx, ny, nz, cor, 0, v0, l, k); this.v(...b, nx, ny, nz, cor, l, v0, l, k); this.v(...c, nx, ny, nz, cor, l, h, l, k); this.v(...d, nx, ny, nz, cor, 0, h, l, k);
@@ -55,6 +55,7 @@ const Mundo = (() => {
     geom() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p.slice(0, this.n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.no.slice(0, this.n * 4), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(this.c.slice(0, this.n * 4), 4, true)); g.setAttribute('det', new THREE.BufferAttribute(this.d.slice(0, this.n * 4), 4)); g.setIndex(new THREE.BufferAttribute(this.i.slice(0, this.m), 1)); g.computeBoundingSphere(); return g; }
   }
   // códigos de detalhe (det.w): 1 parede casa, 2 parede galpão, 3 telha, 4 telha metálica, 5 liso, 6 tanque, 7 via c/ faixa, 8 trilho, 9 correia, 10 parede comercial, 11 contêiner, 12 vagas; +16 perto da rota de caminhões, +32 perto do trilho
+  const uLarg = { value: 4 }; // metros por pixel
   const uni = { uT: { value: 0 }, uImp: { value: 0 }, uMoeg: { value: 0 } };
   function material(extra = {}) {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...extra });
@@ -73,6 +74,9 @@ const Mundo = (() => {
         else if(k>8.5&&k<9.5){float s=step(fract((vD.x-uT*26.)/16.),.5);c=mix(c,mix(vec3(.93,.70,.22),vec3(1.,.9,.55),s),uMoeg);c*=1.-.14*step(fract(vD.x/4.),.14)*(1.-smoothstep(.6,2.5,p));}
         else if(k>9.5&&k<10.5){float f=1.-smoothstep(.5,2.,p);float j=step(.3,fract(vD.y/3.4))*step(fract(vD.y/3.4),.75)*step(.08,fract(vD.x/2.2));c=mix(c,vec3(.25,.38,.46),j*f*.75);c*=1.-.22*borda;}
         else if(k>10.5&&k<11.5){float f=1.-smoothstep(.4,1.6,p);c*=1.-.25*f*max(step(fract(vD.x/12.2),.05),step(fract(vD.y/2.6),.1));}
+        else if(k>12.5&&k<13.5){float f=1.-smoothstep(1.,5.,p);c=mix(c,vec3(.90,.91,.90),step(fract(vD.x/6.5+.1),.24)*max(f,.45));c*=1.-.12*step(fract(vD.x/1.1),.3)*(1.-smoothstep(.3,1.,p));}
+        else if(k>13.5&&k<14.5){float f=1.-smoothstep(1.,5.,p);c*=1.-.2*f*step(fract(vD.x/8.),.12);c*=1.-.07*step(fract(vD.y/6.),.08)*f;}
+        else if(k>14.5){float f=1.-smoothstep(.12,.5,p);float v=step(fract(vD.x/2.5),.07),h=step(fract(vD.y/.42),.3);if(f>.1){if(v<.5&&h<.5&&vD.y<vD.y+1.)discard;}else if(mod(gl_FragCoord.x+gl_FragCoord.y,3.)>.9)discard;}
         if(uImp>.5&&fl>.5){float a=mod(fl,2.);vec3 h=a>.5?vec3(.95,.36,.16):vec3(.52,.24,.66);c=mix(c,h,.82);}
         else if(uImp>.5){c=mix(c,vec3(dot(c,vec3(.33))),.55)*1.04;}
         diffuseColor.rgb=c;`); };
@@ -90,7 +94,7 @@ const Mundo = (() => {
   { const t = new Malha(60000), A = a => a.map(p => p.map(pares));
     const terra = A(D.terra); for (const p of terra) { t.poli(p, 0, rgb(0xc3c795)); for (const r of p) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; t.q([a[0], -7, -a[1]], [b[0], -7, -b[1]], [b[0], 0, -b[1]], [a[0], 0, -a[1]], rgb(0xa89a80), 5); } }
     for (const p of A(D.mata)) t.poli(p, .05, rgb(0x6f9f58)); for (const p of A(D.mangue)) t.poli(p, .08, rgb(0x5b9270)); for (const p of A(D.urb)) t.poli(p, .11, rgb(0xd9cfbd));
-    for (const p of A(D.porto)) t.poli(p, .14, rgb(0xbfb9b0)); for (const p of A(D.tcp)) t.poli(p, .17, rgb(0xa9a7a5)); for (const p of A(D.grama)) t.poli(p, .19, rgb(0x93bd68));
+    const cp = window.PORTO.patio.cont, cpx = cp.reduce((a, q) => a + q[0], 0) / cp.length, cpy = cp.reduce((a, q) => a + q[1], 0) / cp.length; for (const p of A(D.porto)) if (!Porto.dentro(p[0], cpx, cpy)) t.poli(p, .14, rgb(0xbfb9b0)); for (const p of A(D.tcp)) t.poli(p, .17, rgb(0xa9a7a5)); for (const p of A(D.grama)) t.poli(p, .19, rgb(0x93bd68));
     // base da maquete
     const f = [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]]; for (let i = 0; i < 4; i++) { const a = f[i], b = f[(i + 1) % 4]; [[-3, -34, 0x2b7480], [-34, -80, 0x8a7358], [-80, -170, 0x6b5744]].forEach(([y1, y0, c]) => t.q([a[0], y0, -a[1]], [b[0], y0, -b[1]], [b[0], y1, -b[1]], [a[0], y1, -a[1]], rgb(c), 5)); }
     poeMalha(t, { mat: matDuplo }); }
@@ -104,14 +108,20 @@ const Mundo = (() => {
   const vias = D.vias.map(v => ({ c: v[0], n: v[1] < 0 ? '' : D.nv[v[1]], um: v[2], ponte: v[3], p: pares(v[4]) }));
   { const m = new Malha(80000); for (const v of vias) { const y = .24 + .035 * (7 - v.c); if (v.ponte) m.fita(v.p, LARG[v.c] + 2, y - .03, rgb(0xd2cdc2), 5, 1); m.fita(v.p, LARG[v.c], y, rgb(CORV[v.c]), v.c < 4 ? 7 : 5, LARG[v.c] * .45); }
     for (const t of D.trilhos) m.fita(pares(t[1]), 3.4, t[0] ? .52 : .56, rgb(t[0] ? 0x9c9286 : 0x857a70), t[0] ? 5 : 8);
-    for (const f of D.faixas) m.fita(pares(f), 34, .2, rgb(0xa8a49e), 5, 4); poeMalha(m, { mat: matDuplo }); }
+    poeMalha(m, { mat: matDuplo }); }
 
   // ---------- rotas ----------
   class Rota { constructor(p) { this.p = p; this.s = [0]; for (let i = 1; i < p.length; i++) this.s.push(this.s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); this.L = this.s.at(-1); }
     em(s, o) { const S = this.s, P = this.p; let a = 0, b = S.length - 1; s = Math.max(0, Math.min(this.L, s)); while (b - a > 1) { const m = (a + b) >> 1; S[m] <= s ? a = m : b = m; } const l = S[b] - S[a] || 1, t = (s - S[a]) / l; o.dx = (P[b][0] - P[a][0]) / l; o.dy = (P[b][1] - P[a][1]) / l; o.x = P[a][0] + (P[b][0] - P[a][0]) * t; o.y = P[a][1] + (P[b][1] - P[a][1]) * t; return o; }
     perto(x, y) { let m = 1e9, S = 0; for (let i = 1; i < this.p.length; i++) { const a = this.p[i - 1], b = this.p[i], l = this.s[i] - this.s[i - 1] || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l / l)), d = Math.hypot(x - a[0] - t * (b[0] - a[0]), y - a[1] - t * (b[1] - a[1])); if (d < m) { m = d; S = this.s[i - 1] + t * l; } } return { d: m, s: S }; } }
   const rotas = {}, trens = {}; for (const k in D.rotas) rotas[k] = new Rota(pares(D.rotas[k])); for (const k in D.trens) trens[k] = new Rota(pares(D.trens[k]));
-  { const g = rotas.g212.p; g.push(geo(-25.5031, -48.50955), geo(-25.50265, -48.5090)); rotas.g212 = new Rota(g); }
+  // o traçado calculado da pera segue além da agulha e dá uma segunda volta; aqui ele termina quando fecha a primeira
+  { const r = trens.pera, [x, y] = geo(-25.50583, -48.51373), ate = (a, b) => new Rota(r.p.filter((_, i) => r.s[i] >= a && r.s[i] <= b)), i = r.s.find(s => s > 3000), v = ate(i, 5200); trens.pera = ate(0, i + v.perto(x, y).s); trens.pera.agulha = ate(0, 2600).perto(x, y).s; }
+  // os caminhões do cais entram pelos Portões 3, 4 e 5 (figuras 35 e 36 do PDZ)
+  { const G = n => window.PORTO.portoes.find(p => p[0] === n)[1], ate = (r, x, y) => { const s = r.perto(x, y).s; return r.p.filter((_, i) => r.s[i] < s - 4); }, p3 = G('Portão 3'), p4 = G('Portão 4'), p5 = G('Portão 5'), g = rotas.g212.p;
+    rotas.g204 = new Rota([...ate(rotas.g208, p3[0] - 12, p3[1] - 22), [p3[0] - 12, p3[1] - 21], [p3[0] - 3, p3[1] - 15], [p3[0], p3[1]], [p3[0] + 3, p3[1] + 40], [p3[0] + 5, 2503]]);
+    rotas.g208 = new Rota([...ate(rotas.g208, p4[0] - 4, p4[1] - 34), [p4[0] - 4, p4[1] - 33], p4, [p4[0] - 3, p4[1] + 30], [p4[0] - 5, 2467]]);
+    rotas.g212 = new Rota([...ate(rotas.g212, p5[0] - 14, p5[1] - 42), [p5[0] - 12, p5[1] - 40], [p5[0] - 4, p5[1] - 22], p5, [p5[0] - 6, p5[1] + 38]]); }
 
   // ---------- edificações ----------
   // grade de proximidade às rotas de caminhões e aos trilhos (impacto na cidade)
@@ -120,6 +130,7 @@ const Mundo = (() => {
   for (const k of ['chegada', 'corredor', 'volta', 'tcp']) marca(rotas[k].p, 1, 100); for (const k in trens) marca(trens[k].p, 2, 100);
   const flag = (x, y) => { const i = Math.floor((x - X0) / G), j = Math.floor((y - Y0) / G); return i < 0 || j < 0 || i >= gw || j >= gh ? 0 : prox[j * gw + i]; };
   const TELHA = [0xc8693f, 0xbd5f3c, 0xd37c52, 0xb0563b, 0xc97550].map(rgb), FIBRO = [0xb0aca2, 0x9b9991, 0xc4bfb3].map(rgb), PAREDE = [0xf2ebdd, 0xf6efe0, 0xeadfc8, 0xdfe6e2, 0xf0dfc2, 0xe3d6d0, 0xdce4ea].map(rgb), COLON = [0xf3cf6b, 0x8fc0cf, 0xe9a78f, 0xf5efe2, 0xa8c79b, 0xe8bd7f].map(rgb), GALP = [0xc3a68f, 0xb0978a, 0xa89d95, 0xcdb59d, 0x9c9590, 0xbca191].map(rgb), PGALP = [0xd8cfc3, 0xc9c0b4, 0xe2dbd0].map(rgb);
+  const AZULP = rgb(0x2f5ea8), LARANJA = rgb(0xdf8a3a), TFAIXA = [0xb9ad8e, 0xc6bda6, 0xaea489, 0xd9d6cc].map(rgb);
   const esc = (a, h) => a[Math.floor(h * a.length) % a.length];
   const QX = 7, QY = 5, lotes = Array.from({ length: QX * QY }, () => new Malha(30000)), lote = (x, y) => lotes[Math.min(QY - 1, Math.max(0, Math.floor((y - Y0) / (Y1 - Y0) * QY))) * QX + Math.min(QX - 1, Math.max(0, Math.floor((x - X0) / (X1 - X0) * QX)))];
   const hist = geo(-25.5207, -48.5075), noCentro = (x, y, k) => k === 3 && Math.hypot(x - hist[0], y - hist[1]) < 780 ? 2 : k; // no centro, prédio grande é comércio, não galpão
@@ -128,12 +139,12 @@ const Mundo = (() => {
   const conferir = (x, y, A, k) => { conta.total++; const f = flag(x, y); if (k !== 3 && k !== 4 && A < 700) { conta.casas++; if (f & 1) conta.cam++; if (f & 2) conta.tr++; if (f === 3) conta.ambos++; return f * 16; } return 0; };
   for (let i = 0, R = D.R; i < R.length; i += 6) {
     const x = R[i] * U, y = R[i + 1] * U, w = R[i + 2] * U, h = R[i + 3] * U, t = R[i + 4] / 100, k = noCentro(x, y, R[i + 5]), A = w * h, H = hash(i + 1), H2 = hash(i + 7.3), H3 = hash(i + 3.1), m = lote(x, y);
-    if (Math.hypot(x - centroMoega[0], y - centroMoega[1]) < 48) continue; // cede lugar à moega
+    if (Porto.cede(x, y) || Math.hypot(x - centroMoega[0], y - centroMoega[1]) < 48) continue; // cede lugar às construções de porto.js
     const F = conferir(x, y, A, k), c = Math.cos(t), s = Math.sin(t), a = w / 2, b = h / 2, P = (p, q, z) => [x + p * c - q * s, z, -(y + p * s + q * c)];
-    const paredes = (z, cor, kp) => { m.q(P(-a, -b, 0), P(a, -b, 0), P(a, -b, z), P(-a, -b, z), cor, kp); m.q(P(a, -b, 0), P(a, b, 0), P(a, b, z), P(a, -b, z), cor, kp); m.q(P(a, b, 0), P(-a, b, 0), P(-a, b, z), P(a, b, z), cor, kp); m.q(P(-a, b, 0), P(-a, -b, 0), P(-a, -b, z), P(-a, b, z), cor, kp); };
+    const paredes = (z, cor, kp, o = 0) => { m.q(P(-a, -b, o), P(a, -b, o), P(a, -b, z), P(-a, -b, z), cor, kp); m.q(P(a, -b, o), P(a, b, o), P(a, b, z), P(a, -b, z), cor, kp); m.q(P(a, b, o), P(-a, b, o), P(-a, b, z), P(a, b, z), cor, kp); m.q(P(-a, b, o), P(-a, -b, o), P(-a, -b, z), P(-a, b, z), cor, kp); };
     const duasAguas = (z, dz, cor, kt, cp, kp) => { const e = .5; m.q(P(-a - e, -b - e, z), P(a + e, -b - e, z), P(a + e, 0, z + dz), P(-a - e, 0, z + dz), cor, kt); m.q(P(a + e, b + e, z), P(-a - e, b + e, z), P(-a - e, 0, z + dz), P(a + e, 0, z + dz), cor, kt); m.t(P(a, -b, z), P(a, b, z), P(a, 0, z + dz), cp, kp); m.t(P(-a, b, z), P(-a, -b, z), P(-a, 0, z + dz), cp, kp); };
     if (k === 3) { // galpão: arqueado quando largo, como nos terminais
-      const z = Math.min(12, 5 + Math.sqrt(A) * .075), cor = esc(GALP, H), cp = esc(PGALP, H2); paredes(z, cp, 2);
+      const fx = Porto.naFaixa(x, y), z = Math.min(12, 5 + Math.sqrt(A) * .075), cor = fx ? esc(TFAIXA, H) : esc(GALP, H), cp = fx ? AZULP : esc(PGALP, H2); if (fx) { paredes(z * .7, AZULP, 2); paredes(z, LARANJA, 5, z * .7); } else paredes(z, cp, 2);
       if (h > 24) { const N = 6, dz = Math.min(17, h * .26), arc = j => { const q = j / N * Math.PI; return [-Math.cos(q) * (b + .6), z + Math.sin(q) ** .8 * dz]; }; for (let j = 0; j < N; j++) { const [q0, z0] = arc(j), [q1, z1] = arc(j + 1); m.q(P(-a - .6, q0, z0), P(a + .6, q0, z0), P(a + .6, q1, z1), P(-a - .6, q1, z1), cor, 4); m.q(P(a, q0, z), P(a, q1, z), P(a, q1, z1), P(a, q0, z0), cp, 2); m.q(P(-a, q1, z), P(-a, q0, z), P(-a, q0, z0), P(-a, q1, z1), cp, 2); } m.cx(x, y, w * .96, 2.6, t, z + dz - .5, z + dz + 2, rgb(0x8f8780), 5); }
       else duasAguas(z, h * .16, cor, 4, cp, 2);
     } else if (k === 4) { m.cx(x, y, w, h, t, 0, 32, rgb(0xcfc6b8), 2); }
@@ -141,15 +152,13 @@ const Mundo = (() => {
     else if (k === 6) { const z = 8; paredes(z, rgb(0xf7f2e6), 1 + F); duasAguas(z, Math.min(6, h * .4), rgb(0xb9573a), 3 + F, rgb(0xf7f2e6), 5); m.cx(x + (a - 2.5) * c, y + (a - 2.5) * s, 5, 5, t, 0, 19, rgb(0xfaf5ea), 1, rgb(0xb9573a)); }
     else { const col = k === 7, z = A < 60 ? 2.9 : col ? (H3 < .55 ? 6.4 : 3.8) : H3 < .16 ? 6.1 : 3.2, laje = H > .93, cp = esc(col ? COLON : PAREDE, H2), cor = laje ? rgb(0xcfc9bd) : H < (col ? .85 : .6) ? esc(TELHA, H2 * 7 % 1) : esc(FIBRO, H2 * 5 % 1); if (laje) m.cx(x, y, w, h, t, 0, z + .5, cp, 1 + F, cor, 5 + F); else { paredes(z, cp, 1 + F); duasAguas(z, Math.min(3.1, h * .2), cor, 3 + F, cp, 5 + F); } }
   }
-  D.P.forEach(([k0, r], i) => { const p = pares(r); let A = 0, cx = 0, cy = 0; for (let j = 0; j < p.length; j++) { const a = p[j], b = p[(j + 1) % p.length]; A += a[0] * b[1] - b[0] * a[1]; cx += a[0]; cy += a[1]; } if (A < 0) p.reverse(); A = Math.abs(A / 2); cx /= p.length; cy /= p.length; const k = noCentro(cx, cy, k0); if (Math.hypot(cx - centroMoega[0], cy - centroMoega[1]) < 48) return;
+  D.P.forEach(([k0, r], i) => { const p = pares(r); let A = 0, cx = 0, cy = 0; for (let j = 0; j < p.length; j++) { const a = p[j], b = p[(j + 1) % p.length]; A += a[0] * b[1] - b[0] * a[1]; cx += a[0]; cy += a[1]; } if (A < 0) p.reverse(); A = Math.abs(A / 2); cx /= p.length; cy /= p.length; const k = noCentro(cx, cy, k0); if (Porto.cede(cx, cy) || Math.hypot(cx - centroMoega[0], cy - centroMoega[1]) < 48) return;
     const F = conferir(cx, cy, A, k), H = hash(i + 91), H2 = hash(i + 33), z = k === 3 ? Math.min(13, 6 + Math.sqrt(A) * .07) : k === 2 ? 4 + 3.4 * Math.floor(H * 2.6) : k === 7 && H > .5 ? 6.4 : 3.4, m = lote(cx, cy), cp = k === 3 ? esc(PGALP, H2) : esc(k === 7 ? COLON : PAREDE, H2), kp = k === 3 ? 2 : k === 2 ? 10 : 1;
     for (let j = 0; j < p.length; j++) { const a = p[j], b = p[(j + 1) % p.length]; m.q([a[0], 0, -a[1]], [b[0], 0, -b[1]], [b[0], z, -b[1]], [a[0], z, -a[1]], cp, kp + F); } m.poli([p], z, k === 3 ? esc(GALP, H) : k === 2 ? rgb(0xc4beb3) : H < .55 ? esc(TELHA, H2) : esc(FIBRO, H2), (k === 3 ? 4 : 5) + F); });
-  for (let i = 0; i < D.Tq.length; i += 4) { const x = D.Tq[i] * U, y = D.Tq[i + 1] * U, r = D.Tq[i + 2] * U, s = D.Tq[i + 3]; lote(x, y).cil(x, y, r, 0, s ? 24 : Math.min(14, 6 + r * .55), rgb(s ? 0xc6b9a8 : 0xf3f1ec), rgb(s ? 0xa89a8b : 0xdedbd4), 6, r > 8 ? 18 : 12, r * .16); }
+  for (let i = 0; i < D.Tq.length; i += 4) { const x = D.Tq[i] * U, y = D.Tq[i + 1] * U, r = D.Tq[i + 2] * U, s = D.Tq[i + 3], q = Porto.noSilo(x, y); lote(x, y).cil(x, y, r, 0, q ? (r > 12 ? 40 : 22) : s ? 24 : Math.min(14, 6 + r * .55), rgb(q ? (r > 12 ? 0xcbbf9f : 0xa9a79e) : s ? 0xc6b9a8 : 0xf3f1ec), rgb(q ? 0xb3a88c : s ? 0xa89a8b : 0xdedbd4), 6, r > 8 ? 18 : 12, r * (q ? .4 : .16)); }
 
   // ---------- contêineres do TCP ----------
   const CONT = [0xc9472f, 0x2f6fa8, 0xe8e4da, 0xd98a2b, 0x2f8b6d, 0x8d3a35, 0xe8e4da, 0x5b7f9e].map(rgb);
-  { const A = geo(-25.50135, -48.5028), B = geo(-25.49985, -48.4945), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy), t = Math.atan2(dy, dx), c = Math.cos(t), s = Math.sin(t);
-    for (let v = 0; v < 13; v++) for (let u = 12; u < L - 14; u += 13) { if (Math.abs(u - L * .34) < 12 || Math.abs(u - L * .66) < 12 || v === 5 || (v > 7 && u < L * .22)) continue; const x = A[0] + u * c + (v * 24 + 6) * s, y = A[1] + u * s - (v * 24 + 6) * c; for (let q = 0; q < 6; q++) { const n = Math.floor(rnd() * 5.4); if (n) lote(x, y).cx(x + (q * 2.6 - 6) * s, y - (q * 2.6 - 6) * c, 12.2, 2.45, t, .2, .2 + n * 2.6, esc(CONT, rnd()), 11, esc(CONT, rnd())); } } }
 
   // ---------- cais: píeres, navios, guindastes, carregadores ----------
   const cais = new Rota([geo(-25.5019, -48.5254), geo(-25.5028, -48.5146), geo(-25.4997, -48.4923)]); const o = {};
@@ -172,45 +181,28 @@ const Mundo = (() => {
   [[-48.5003, 0x2c5a78], [-48.4972, 0x23384a], [-48.4941, 0x8d3a35]].forEach(([l, c]) => encosta(l, 275, 38, c, 'c'));
   { const a = geo(-25.49970, -48.5449), b = geo(-25.50205, -48.5355), c = geo(-25.50030, -48.5458); navio(porto, a[0], a[1] + 6, 3.2, 185, 28, 0x3a4048, 'g'); navio(porto, b[0], b[1] + 4, 3.24, 175, 28, 0xb8432f, 't'); navio(porto, ...geo(-25.4955, -48.5120), .15, 205, 32, 0xd2603a, 'g'); navio(porto, ...geo(-25.4949, -48.5330), .1, 190, 30, 0x2f6f73, 'g'); }
   const noCais = (lo, rec, f) => { cais.em(naLon(lo), o); const t = Math.atan2(o.dy, o.dx); f(o.x + o.dy * rec, o.y - o.dx * rec, t, Math.cos(t), Math.sin(t)); };
-  // carregadores de navios (corredor leste) e portêineres (TCP)
-  for (const lo of [-48.5089, -48.5077, -48.5065, -48.5053, -48.5041, -48.5029]) noCais(lo, 11, (x, y, t, c, s) => { const Y = 0xd9a62f; porto.cx(x, y, 12, 10, t, 0, 3, rgb(0x7d7f80)); porto.cx(x, y, 5, 5, t, 3, 26, rgb(Y), 5); porto.cx(x - 15 * -s * -1 * -1, y + 15 * c, 3.4, 44, t, 24, 27, rgb(Y), 5); porto.cx(x - 34 * s, y + 34 * c, 3, 3, t, 11, 25, rgb(0xb9b5aa), 5); });
-  for (let i = 0; i < 10; i++) noCais(-48.5014 + i * .00085, 14, (x, y, t, c, s) => { const Z = rgb(i % 2 ? 0x2f6fa8 : 0xc9472f); for (const [u, v] of [[-8, -9], [8, -9], [-8, 9], [8, 9]]) porto.cx(x + u * c - v * s, y + u * s + v * c, 1.8, 1.8, t, 0, 34, Z, 5); porto.cx(x - 14 * s, y + 14 * c, 5, 80, t, 34, 37, Z, 5); porto.cx(x + 4 * s, y - 4 * c, 9, 9, t, 37, 42, rgb(0xe8e4da), 5); });
+  // portêineres do TCP
+  for (let i = 0; i < 10; i++) noCais(-48.5014 + i * .00085, 14, (x, y, t, c, s) => { const Z = rgb(0x2f5fb0); for (const [u, v] of [[-8, -9], [8, -9], [-8, 9], [8, 9]]) porto.cx(x + u * c - v * s, y + u * s + v * c, 1.8, 1.8, t, 0, 34, Z, 5); porto.cx(x - 14 * s, y + 14 * c, 5, 80, t, 34, 37, Z, 5); porto.cx(x + 4 * s, y - 4 * c, 9, 9, t, 37, 42, rgb(0xe8e4da), 5); });
 
   // galerias elevadas: trecho [a,b] com apoios
-  function galeria(m, pts, y, larg, cor, k = 4) { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], ya = Array.isArray(y) ? y[i - 1] : y, yb = Array.isArray(y) ? y[i] : y, L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, h = larg / 2, H = larg * .85, P = (s, v, z) => [a[0] + dx * s - dy * v, ya + (yb - ya) * s / L + z, -(a[1] + dy * s + dx * v)], c = rgb(cor);
+  function galeria(m, pts, y, larg, cor, k = 4) { const porto = m; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], ya = Array.isArray(y) ? y[i - 1] : y, yb = Array.isArray(y) ? y[i] : y, L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, h = larg / 2, H = larg * .85, P = (s, v, z) => [a[0] + dx * s - dy * v, ya + (yb - ya) * s / L + z, -(a[1] + dy * s + dx * v)], c = rgb(cor);
       m.q(P(0, -h, 0), P(L, -h, 0), P(L, -h, H), P(0, -h, H), c, k); m.q(P(L, h, 0), P(0, h, 0), P(0, h, H), P(L, h, H), c, k); m.q(P(0, -h, H), P(L, -h, H), P(L, h, H), P(0, h, H), c, k); m.q(P(L, -h, 0), P(L, h, 0), P(L, h, H), P(L, -h, H), c, 5); m.q(P(0, h, 0), P(0, -h, 0), P(0, -h, H), P(0, h, H), c, 5);
       for (let s = 14; s < L - 6; s += 34) { const z = ya + (yb - ya) * s / L; porto.cx(a[0] + dx * s, a[1] + dy * s, 1.6, larg * .9, Math.atan2(dy, dx), 0, z, rgb(0x8c8881), 5); } } }
-  const g = (...a) => a.map(p => geo(...p));
-  // corredor existente: terminais -> cais (interpretado do satélite)
-  galeria(porto, g([-25.5077, -48.5087], [-25.5036, -48.5092], [-25.50235, -48.50925]), 22, 6, 0xb6aa9c); galeria(porto, g([-25.5040, -48.5060], [-25.50165, -48.5062]), 20, 5, 0xb6aa9c); galeria(porto, g([-25.5056, -48.5075], [-25.50205, -48.5079]), 22, 5, 0xb6aa9c);
-  galeria(porto, g([-25.50222, -48.5095], [-25.50098, -48.5027]), 17, 5, 0xc2b6a6);
-  galeria(porto, g([-25.5070, -48.5160], [-25.50586, -48.5134], [-25.50395, -48.5134], [-25.50305, -48.5133]), 19, 5, 0xb6aa9c);
   poeMalha(porto, { sombra: true });
 
-  // ---------- Moegão ----------
-  const moegao = new THREE.Group(); cena.add(moegao); const mg = new Malha(9000);
-  const EIXOS = { norte: g([-25.50600, -48.50438], [-25.50530, -48.50466], [-25.50505, -48.5062], [-25.50490, -48.5080], [-25.50535, -48.50908], [-25.50589, -48.51318]), sul: g([-25.50672, -48.50490], [-25.50690, -48.50531], [-25.50715, -48.50720], [-25.50732, -48.50836], [-25.50724, -48.50911], [-25.50665, -48.51022], [-25.50601, -48.51149]) };
-  { const [x, y] = centroMoega, t = tMoega, c = Math.cos(t), s = Math.sin(t); mg.cx(x, y, 96, 34, t, 0, 13, rgb(0xe9ecec), 2, rgb(0xf4f6f5), 4); mg.cx(x + 30 * c + 12 * -s, y + 30 * s + 12 * c, 16, 13, t, 0, 44, rgb(0xf3f5f5), 2, rgb(0xd7dcdb)); mg.cx(x - 32 * c - 12 * s, y - 32 * s + 12 * c, 16, 13, t, 0, 44, rgb(0xf3f5f5), 2, rgb(0xd7dcdb));
-    for (let i = 0; i < 6; i++) mg.cil(x + (-12 + i * 5) * c + 11 * s, y + (-12 + i * 5) * s - 11 * c, 1.5, 13, 22, rgb(0xb9c2c4), rgb(0x98a2a4), 5, 8); const P = geo(-25.50668, -48.50415); mg.cx(P[0], P[1], 34, 12, t, 0, 9, rgb(0xf2f0ea), 10, rgb(0xcfd6d8)); }
-  galeria(mg, EIXOS.norte, 24, 8, 0xc9d2d3, 9); galeria(mg, EIXOS.sul, 24, 8, 0xc9d2d3, 9);
-  // 11 torres de distribuição. Só ALTP, Cotriguaçu, PAR14 e PAR15 têm nome confirmado nas fontes; posições aproximadas.
-  const TORRES = [[[-25.50512, -48.50475], [-25.50450, -48.50490], 'ALTP (PAR25)'], [[-25.50505, -48.5062], [-25.5044, -48.5063], ''], [[-25.50492, -48.5078], [-25.5040, -48.5079], 'BTG Pactual (PAR14)'], [[-25.50500, -48.5082], [-25.5058, -48.5080], ''], [[-25.50552, -48.5104], [-25.5046, -48.5108], 'Cargill (PAR15)'], [[-25.50589, -48.51318], [-25.5067, -48.5152], ''], [[-25.50697, -48.5058], [-25.5064, -48.5060], ''], [[-25.50715, -48.5072], [-25.5066, -48.5074], ''], [[-25.50727, -48.5088], [-25.5080, -48.5096], ''], [[-25.50665, -48.51022], [-25.5072, -48.5112], ''], [[-25.50601, -48.51149], [-25.5066, -48.5124], 'Cotriguaçu']];
-  for (const [a, b] of TORRES) { const A = geo(...a), B = geo(...b); mg.cx(A[0], A[1], 11, 11, .1, 0, 36, rgb(0xeef1f1), 2, rgb(0xd5dbdb)); galeria(mg, [A, B], [24, 17], 4.6, 0xc9d2d3, 9); }
-  const malhaMoeg = poeMalha(mg, { em: moegao, sombra: true });
-
-  // ---------- portões da faixa ----------
-  const PORTOES = [['Portão do berço 204', -25.50303, -48.5222], ['Portão do berço 208', -25.50376, -48.51424], ['Portão do berço 212', -25.50318, -48.50958], ['Portão do TCP', -25.50421, -48.50376]];
-  { const m = new Malha(4000); for (const [, la, lo] of PORTOES) { const [x, y] = geo(la, lo), t = 1.5708 + .09; for (const v of [-13, 0, 13]) m.cx(x + v, y, 2, 5, 0, 0, 7, rgb(0x2c5a78), 5); m.cx(x, y, 34, 13, 0, 7, 9.4, rgb(0xf7f6f1), 5, rgb(0xe4572e)); m.cx(x - 24, y, 12, 12, 0, 0, 7, rgb(0xeeeae0), 10, rgb(0xcfd6d8)); } poeMalha(m, { sombra: true }); }
+  // ---------- arquitetura do porto (porto.js) ----------
+  const moegao = new THREE.Group(); cena.add(moegao);
+  const obra = Porto.monta({ Malha, rgb, hash, poeMalha, matDuplo, galeria, cena, moegao, trens, rotas, vias, Rota, D, pares, uLarg, lote, lim: [X0, X1, Y0, Y1], centro: centroMoega, tMoega, cont: h => esc(CONT, h % 1), nCais: x => { let a = 0, b = cais.L; while (b - a > 1) { const q = (a + b) / 2; cais.em(q, o).x < x ? a = q : b = q; } return o.y; } });
+  const PORTOES = window.PORTO.portoes.map(([n, [x, y]]) => [n, ...paraGeo(x, y)]), TORRES = Object.values(Porto.RAMO).filter(r => r[2]).map(r => [r[2], ...paraGeo(r[0], r[1])]);
 
   // ---------- vagas do pátio ----------
   const vagas = []; for (const f of D.faixas) { const r = new Rota(pares(f)); for (let s = 5; s < r.L - 4; s += 5.4) for (const l of [-1, 1]) { r.em(s, o); const a = Math.atan2(o.dy, o.dx) + l * 1.12; vagas.push([o.x - o.dy * l * 11.5, o.y + o.dx * l * 11.5, Math.cos(a), Math.sin(a)]); } }
   { const p = 1000 / vagas.length; let k = 0; const u = vagas.filter(() => { k += p; if (k >= 1) { k -= 1; return true; } return false; }); vagas.length = 0; vagas.push(...u.slice(0, 1000)); }
-  { const [x, y] = geo(-25.5400, -48.5574), m = new Malha(900); m.cx(x, y, 46, 12, .62, 0, 5, rgb(0xf2efe6), 10, rgb(0xd76a45)); for (let i = 0; i < 6; i++) m.cx(x + 30 + i * 9, y + 26 + i * 6, 6, 3.4, .62, 0, 5.2, rgb(0x2c5a78), 5, rgb(0xf7f6f1)); poeMalha(m, { sombra: true }); }
 
   const malhasPredios = lotes.map(m => m.n && poeMalha(m, { sombra: true }));
   // ---------- árvores ----------
-  { const n = D.arv.length / 3, ge = new THREE.IcosahedronGeometry(1, 0), a = new THREE.InstancedMesh(ge, new THREE.MeshLambertMaterial({ flatShading: true }), n), M = new THREE.Matrix4(), C = new THREE.Color(), cs = [[0x3f7f5d, 0x4f8d62, 0x36745a], [0x4c8446, 0x5b9350, 0x3f763f], [0x6fa24e, 0x7fae58, 0x5f9548]];
-    for (let i = 0; i < n; i++) { const t = D.arv[i * 3 + 2], h = hash(i + .5), r = (t === 2 ? 2.6 : 6.5) + h * (t === 2 ? 1.8 : 5); M.makeScale(r, r * .8, r); M.setPosition(D.arv[i * 3] * U, r * .55, -D.arv[i * 3 + 1] * U); a.setMatrixAt(i, M); a.setColorAt(i, C.setHex(cs[t][Math.floor(h * 3)])); } a.receiveShadow = true; a.frustumCulled = false; cena.add(a); }
+  { const T = []; for (let i = 0; i < D.arv.length; i += 3) if (!Porto.dentro(window.PORTO.patio.cont, D.arv[i] * U, D.arv[i + 1] * U)) T.push([D.arv[i] * U, D.arv[i + 1] * U, D.arv[i + 2]]); T.push(...obra.arv); const n = T.length, ge = new THREE.IcosahedronGeometry(1, 0), a = new THREE.InstancedMesh(ge, new THREE.MeshLambertMaterial({ flatShading: true }), n), M = new THREE.Matrix4(), C = new THREE.Color(), cs = [[0x3f7f5d, 0x4f8d62, 0x36745a], [0x4c8446, 0x5b9350, 0x3f763f], [0x6fa24e, 0x7fae58, 0x5f9548], [0x4c8446, 0x5b9350, 0x477a43]];
+    for (let i = 0; i < n; i++) { const t = T[i][2], h = hash(i + .5), r = (t === 2 ? 2.6 : t === 3 ? 3.4 : 6.5) + h * (t === 2 ? 1.8 : t === 3 ? 2 : 5); M.makeScale(r, r * .8, r); M.setPosition(T[i][0], r * .55, -T[i][1]); a.setMatrixAt(i, M); a.setColorAt(i, C.setHex(cs[t][Math.floor(h * 3)])); } a.receiveShadow = true; a.frustumCulled = false; cena.add(a); }
 
   // ---------- fitas de rota (largura constante na tela) ----------
   const fitas = {};
@@ -219,8 +211,7 @@ const Mundo = (() => {
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ge.setAttribute('n', new THREE.Float32BufferAttribute(N, 3)); ge.setAttribute('s', new THREE.Float32BufferAttribute(S, 2)); ge.setIndex(I);
     const c = new THREE.Color(cor), gr = new THREE.Group(), tr = { value: new THREE.Vector2(-1, 1e9) }; gr.trecho = tr.value; for (const [f, op, ro] of [[THREE.GreaterDepth, .28, 5], [THREE.LessEqualDepth, .95, 6]]) { const m = new THREE.Mesh(ge, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, depthFunc: f, uniforms: { c: { value: c }, op: { value: op }, w: uLarg, uT: uni.uT, L: { value: larg }, d: { value: desl }, tr }, vertexShader: 'attribute vec3 n;attribute vec2 s;varying vec2 v;varying float sm;uniform float w,L,d;void main(){sm=s.x;v=vec2(s.x/w,s.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position+n*max(L*.5*w,2.6)+n*s.y*d*w,1.);}', fragmentShader: 'varying vec2 v;varying float sm;uniform vec2 tr;uniform vec3 c;uniform float op,uT;void main(){if(sm<tr.x||sm>tr.y)discard;float a=fract((v.x-abs(v.y)*5.)/26.-uT*1.1);float k=smoothstep(.0,.06,a)*(1.-smoothstep(.22,.28,a));gl_FragColor=vec4(mix(c,vec3(1.),k*.75),op);}' })); m.renderOrder = ro; m.frustumCulled = false; gr.add(m); }
     gr.visible = false; cena.add(gr); return fitas[nome] = gr; }
-  const uLarg = { value: 4 };
   const passagens = D.passagens.map((p, i) => ({ i, x: p[0] * U, y: p[1] * U, n: p[2] }));
   const nomes = D.nomes.map(n => ({ n: n[0], x: n[1] * U, y: n[2] * U, r: n[3] * U }));
-  return { cena, sol, uni, uLarg, geo, paraGeo, Rota, rotas, trens, vias, vagas, passagens, nomes, conta, moegao, EIXOS, TORRES, PORTOES, BERCOS, fita, fitas, cais, lim: [X0, X1, Y0, Y1], centroMoega, malhasPredios };
+  return { cena, sol, uni, uLarg, geo, paraGeo, Rota, rotas, trens, vias, vagas, passagens, nomes, conta, moegao, camadas: obra.camadas, TORRES, PORTOES, BERCOS, fita, fitas, cais, lim: [X0, X1, Y0, Y1], centroMoega, malhasPredios };
 })();

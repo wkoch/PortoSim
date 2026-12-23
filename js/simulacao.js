@@ -19,12 +19,18 @@ const Sim = (() => {
   const E = { triagem: true, moegao: false, vel: 20, t: 0, cena: 'cidade' };
 
   // ---------- passagens em nível ----------
-  // 16 hoje e 5 com o Moegão são números publicados; QUAIS são é leitura nossa do traçado (a lista não consta das fontes).
-  const CINCO = [31, 29, 21, 19, 20], DEZESSEIS = [...CINCO, 27, 26, 24, 23, 22, 43, 25, 10, 8, 7, 6];
-  const NOME = { 20: 'Avenida Coronel José Lobo', 10: 'Acesso ao Palácio Taguaré', 7: 'Rua Des. Ermelino de Leão (sul)', 8: 'Rua Des. Ermelino de Leão (norte)', 6: 'Acesso à Av. da Costeira', 27: 'Rua Manoel Bonifácio (norte)', 43: 'Av. Portuária (leste)', 22: 'Av. Ayrton Senna (saída do porto)', 23: 'Av. Ayrton Senna (chegada ao porto)', 26: 'Av. Coronel José Lobo (norte)', 24: 'Av. Gov. Manoel Ribas (norte)', 29: 'Avenida Governador Manoel Ribas' };
-  const PN = DEZESSEIS.map(i => { const p = W.passagens[i]; return { id: i, x: p.x, y: p.y, n: NOME[i] || p.n, fica: CINCO.includes(i), pera: [6, 8, 10].includes(i), fechada: false, desde: 0, max: 0 }; });
+  // As 16 do Cais Leste e as 5 que ficam vêm da figura 41 do PDZ. Quais trens usam cada uma é leitura nossa do traçado dos trilhos.
+  const OFICIAL = { A1: ['Av. Ayrton Senna, rotatória', 22, ['sPort']], A2: ['R. Soares Gomes, linha norte', 10, ['pera', 'sErm', 'sLoop', 'sCar', 'sTcp']], A3: ['R. Soares Gomes, linha sul', 0, ['pera', 'sRio']], A4: ['R. Des. Ermelino de Leão, entrada da pera', 8, ['pera', 'sErm']], A5: ['Av. Portuária, ramal do TCP', 4, ['sTcp']],
+    V1: ['Av. Ayrton Senna, linha da Av. Portuária', 0, ['sPort']], V2: ['R. Des. Ermelino de Leão com Av. Portuária', 43, ['sPort']], V3: ['R. Des. Ermelino de Leão, ramal Cargill', 42, ['sCar']], V4: ['R. Des. Ermelino de Leão, ramal Cargill 2', 0, ['sCar']], V5: ['R. Des. Ermelino de Leão, ramal Interalli', 41, ['sCar']], V6: ['R. Des. Ermelino de Leão, ramal Coamo', 7, ['sLoop']], V7: ['R. Des. Ermelino de Leão, sul', 0, ['sRio']], V8: ['Curva da R. Des. Ermelino de Leão', 6, ['sTcp', 'sRio']], V9: ['Av. da Costeira', 5, ['sTcp']], V10: ['Av. Portuária, segunda linha do TCP', 39, ['sTcp']], V11: ['R. Soares Gomes, ramal Cargill', 9, ['sCar']] };
+  const CIDADE = { 31: 1, 29: 1, 21: 1, 19: 1, 20: 1, 27: 0, 26: 0, 24: 0, 23: 0, 25: 0 }; // passagens fora do Cais Leste: não entram na conta de 16 e 5; 1 = na linha de chegada, continua com trem
+  const NOME = { 20: 'Avenida Coronel José Lobo', 27: 'Rua Manoel Bonifácio (norte)', 23: 'Av. Ayrton Senna (chegada ao porto)', 26: 'Av. Coronel José Lobo (norte)', 24: 'Av. Gov. Manoel Ribas (norte)', 29: 'Avenida Governador Manoel Ribas' };
+  const naRua = (x, y) => { let d = 45, q = [x, y]; for (const v of W.vias) if (v.c !== 5 && v.c !== 7) for (let i = 1; i < v.p.length; i++) { const a = v.p[i - 1], b = v.p[i], l = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l)), X = a[0] + t * (b[0] - a[0]), Y = a[1] + t * (b[1] - a[1]), e = Math.hypot(X - x, Y - y); if (e < d) { d = e; q = [X, Y]; } } return q; };
+  const vazia = { fechada: false, desde: 0, max: 0 };
+  const PN = [...window.PORTO.pn.map(([id, fica, x, y]) => { const [n, i, tr] = OFICIAL[id], p = i ? W.passagens[i] : null, [X, Y] = p ? [p.x, p.y] : naRua(x, y); return { id, x: X, y: Y, n, tr, fica, cais: true, ...vazia }; }),
+    ...Object.entries(CIDADE).map(([i, f]) => { const p = W.passagens[i]; return { id: +i, x: p.x, y: p.y, n: NOME[i] || p.n, tr: null, fica: !!f, cais: false, ...vazia }; })];
   const pnPorId = Object.fromEntries(PN.map(p => [p.id, p]));
-  const cruza = (rota, lim = 26) => PN.map(p => ({ p, ...rota.perto(p.x, p.y) })).filter(c => c.d < lim).map(c => ({ p: c.p, s: c.s })).sort((a, b) => a.s - b.s);
+  const ida = r => { const fim = r.L - T.pera.L + T.pera.agulha + 80; return new W.Rota(r.p.filter((_, i) => r.s[i] <= fim)); }; // só a entrada da pera; a volta pela mesma linha é tratada em trens()
+  const cruza = (rota, lim = 26, trem = null) => PN.filter(p => !trem || !p.tr || p.tr.includes(trem)).map(p => ({ p, ...(trem === 'pera' && (p.id === 'A2' || p.id === 'A3') ? ida(rota) : rota).perto(p.x, p.y) })).filter(c => c.d < (trem && c.p.tr ? 90 : lim)).map(c => ({ p: c.p, s: c.s })).sort((a, b) => a.s - b.s);
 
   // ---------- caminhões ----------
   const une = (a, b) => new W.Rota([...a.p, ...b.p.slice(1)]);
@@ -69,16 +75,16 @@ const Sim = (() => {
 
   // ---------- trens ----------
   const trem = [];                                             // {r, s (cabeça), n vagões, desl, cruz}
-  const rt = {}; for (const k of ['patio', 'sPort', 'sErm', 'sLoop', 'sRio', 'sPasa', 'pera']) rt[k] = { r: T[k], c: cruza(T[k]) };
-  { const q = T.pera.p[0], a = T.entrada, sq = a.perto(q[0], q[1]).s, ate = a.p.filter((_, i) => a.s[i] < sq - 2), junta = b => { const r = new W.Rota([...ate, ...b.p]); return { r, c: cruza(r) }; }; rt.linhaPatio = junta(T.patio); rt.linhaPera = junta(T.pera); rt.Q = sq; }
+  const rt = {}; for (const k of ['patio', 'sPort', 'sErm', 'sLoop', 'sRio', 'sPasa', 'sCar', 'sTcp', 'pera']) rt[k] = { r: T[k], c: cruza(T[k], 26, k) };
+  { const q = T.pera.p[0], a = T.entrada, sq = a.perto(q[0], q[1]).s, ate = a.p.filter((_, i) => a.s[i] < sq - 2), junta = (b, k) => { const r = new W.Rota([...ate, ...b.p]); return { r, c: cruza(r, 26, k) }; }; rt.linhaPatio = junta(T.patio, 'patio'); rt.linhaPera = junta(T.pera, 'pera'); rt.Q = sq; }
   const comp = n => n * P.vagaoM + 22;
-  const RAMAL = ['sPort', 'sErm', 'sLoop', 'sRio', 'sPasa']; let trava = [null, null], prox = 0, ult = 0;
+  const RAMAL = ['sPort', 'sCar', 'sErm', 'sTcp', 'sLoop', 'sRio', 'sPasa']; let trava = [null, null], prox = 0, ult = 0;
   function reiniciaTrens() { trem.length = 0; trava = [null, null]; prox = 0; ult = 0; for (const p of PN) { p.fechada = false; p.max = 0; }
     if (E.moegao) { const L = rt.linhaPera.r.L, per = 3 * 86400 * P.vagoesTrem / P.vagoesMoeg; for (let k = 0; k < 3; k++) trem.push({ tipo: 'pera', rt: rt.linhaPera, n: P.vagoesTrem, desl: (k - 1) * 5.2, fase: k / 3, per, s: 0, L }); }
     else { for (let k = 0; k < 5; k++) trem.push({ tipo: 'corte', k, n: P.corte, est: 'patio', rt: rt.patio, s: T.patio.L - 60 - k * 14, desl: (k - 2) * 4.6, t: 200 + k * 420, ram: k % RAMAL.length, g: k % 2 }); trem.push({ tipo: 'linha', rt: rt.linhaPatio, n: P.vagoesTrem, s: rt.linhaPatio.r.L * .35, desl: 0 }); } }
   // Moegão: horário cíclico; entra, percorre a pera, descarrega andando devagar e sai pela mesma linha
-  function posPera(t) { const c = t.rt, L = c.r.L, M = rt.pera.r, sm = L - M.L + M.perto(...W.centroMoega).s, len = comp(t.n), f = ((E.t / t.per + t.fase) % 1) * t.per, tE = (sm - 0) / P.vTrem, descarga = Math.min(4 * 3600, t.per - 2 * tE - 1500), vD = len / descarga;
-    if (f < tE) return f * P.vTrem; if (f < tE + descarga) return sm + (f - tE) * vD; return sm + len + (f - tE - descarga) * P.vTrem; }
+  function posPera(t) { const c = t.rt, L = c.r.L, M = rt.pera.r, sm = L - M.L + M.perto(...W.centroMoega).s, len = comp(t.n), s0 = Math.max(sm, L - M.L + M.perto(pnPorId.A4.x, pnPorId.A4.y).s + len + 16), f = ((E.t / t.per + t.fase) % 1) * t.per, tE = s0 / P.vTrem, descarga = Math.min(4 * 3600, t.per - 2 * tE - 1500), vD = (sm + len - s0) / descarga; // PREMISSA: o trem só começa a descarga lenta depois de liberar a A4, para respeitar os 10 a 15 min publicados
+    if (f < tE) return f * P.vTrem; if (f < tE + descarga) return s0 + (f - tE) * vD; return sm + len + (f - tE - descarga) * P.vTrem; }
   function trens(dt) {
     if (E.moegao) for (const t of trem) { t.s = posPera(t); t.desc = t.s > t.rt.r.L - rt.pera.r.L + rt.pera.r.perto(...W.centroMoega).s && t.s < t.rt.r.L + comp(t.n); }
     else for (const t of trem) {
@@ -97,15 +103,14 @@ const Sim = (() => {
     for (const p of PN) { if (p.oc && !p.fechada) p.desde = E.t; p.fechada = p.oc; if (p.oc) p.max = Math.max(p.max, E.t - p.desde); }
   }
   // depois de fechar a pera, o trem volta pela mesma linha: s além do fim é medido de volta a partir da agulha
-  const sAgulha = () => rt.linhaPera.r.L - rt.pera.r.L + rt.pera.r.perto(...W.geo(-25.50583, -48.51373)).s;
+  const sAgulha = () => rt.linhaPera.r.L - rt.pera.r.L + T.pera.agulha;
   let sA = null; const saida = (t, s) => t.rt.r.L + ((sA ??= sAgulha()) - s);
   function pontoTrem(t, s, p) { const r = t.rt.r; if (t.tipo === 'pera' && s > r.L) { r.em((sA ??= sAgulha()) - (s - r.L), p); p.dx = -p.dx; p.dy = -p.dy; p.x += p.dy * 4.5; p.y -= p.dx * 4.5; p.fora = r.L - s + sA < 0; } else { r.em(s, p); p.fora = s < 0; const d = t.tipo === 'pera' ? t.desl * Math.max(0, Math.min(1, (s - (sA ??= sAgulha())) / 200)) : t.desl * (t.tipo === 'corte' ? Math.max(.0, Math.min(1, (s - 250) / 300)) : 1); p.x -= p.dy * d; p.y += p.dx * d; } return p; }
 
   // ---------- carros: passeio aleatório na malha viária ----------
   const arestas = [], saidas = new Map(); let carros = [];
   { const k = p => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2), grau = new Map(), us = W.vias.filter(v => v.c !== 5 && v.c !== 7); for (const v of us) v.p.forEach((p, i) => grau.set(k(p), (grau.get(k(p)) || 0) + (i && i < v.p.length - 1 ? 2 : 1)));
-    const fora = [6, 7, 8, 10].map(i => W.passagens[i]);
-    const liga = (p, v) => { const r = new W.Rota(p); if (r.L < 3) return; const m = p[p.length >> 1]; if (fora.some(f => Math.hypot(f.x - m[0], f.y - m[1]) < 130)) return; const e = { r, L: r.L, um: v.um, v: v.c < 3 ? 13 : 9, cl: v.c, a: k(p[0]), b: k(p.at(-1)), l: [], x: PN.map(q => ({ p: q, ...r.perto(q.x, q.y) })).filter(q => q.d < 11 && q.s > 1 && q.s < r.L - .5) }; arestas.push(e); if (!saidas.has(e.a)) saidas.set(e.a, []); saidas.get(e.a).push(e); };
+    const liga = (p, v) => { const r = new W.Rota(p); if (r.L < 3) return; const m = p[p.length >> 1]; const e = { r, L: r.L, um: v.um, v: v.c < 3 ? 13 : 9, cl: v.c, a: k(p[0]), b: k(p.at(-1)), l: [], x: PN.map(q => ({ p: q, ...r.perto(q.x, q.y) })).filter(q => q.d < 11 && q.s > 1 && q.s < r.L - .5) }; arestas.push(e); if (!saidas.has(e.a)) saidas.set(e.a, []); saidas.get(e.a).push(e); };
     for (const v of us) { let u = [v.p[0]]; for (let i = 1; i < v.p.length; i++) { u.push(v.p[i]); if (i === v.p.length - 1 || grau.get(k(v.p[i])) > 2) { liga(u, v); if (!v.um) liga([...u].reverse(), v); u = [v.p[i]]; } } } }
   function semeiaCarros(n) { carros = []; for (const e of arestas) e.l.length = 0; const peso = arestas.map(e => { const m = e.r.p[0], c = Math.hypot(m[0] - 1900, m[1] - 1500); return e.L * (e.cl < 4 ? 4 : 1) * (c < 1500 ? 4 : 1); }); let tot = peso.reduce((a, b) => a + b, 0);
     const pos = Array.from({ length: n }, () => rnd() * tot).sort((a, b) => a - b); let i = 0, ac = 0; const C = [0xf4f4f1, 0xdadcdc, 0x3a3f45, 0xb0332a, 0x8d9499, 0x2f5f94, 0xf4f4f1, 0x6b7075]; for (const x of pos) { while (ac + peso[i] < x) ac += peso[i++]; const e = arestas[i], c = { e, s: rnd() * e.L, cor: um(C), v: .8 + rnd() * .4, par: false }; e.l.push(c); carros.push(c); } for (const e of arestas) e.l.sort((a, b) => b.s - a.s); }
@@ -118,7 +123,7 @@ const Sim = (() => {
   // ---------- laço ----------
   function passo(dt) { while (dt > 0) { const d = Math.min(dt, 1.5); E.t += d; trens(d); caminhoes(d); andaCarros(d); dt -= d; } }
   function aquece(h) { for (let i = 0; i < h * 3600; i += 6) { E.t += 6; trens(6); } }
-  function ateFechar() { for (let i = 0; i < 1800; i++) { E.t += 6; trens(6); if (PN.filter(p => p.fechada && p.fica).length > 1) return; } }
+  function ateFechar() { for (let i = 0; i < 1800; i++) { E.t += 6; trens(6); if (PN.filter(p => p.fechada && p.fica && p.cais).length > 0) return; } }
   E.t = 6 * 3600; reinicia(); reiniciaTrens(); aquece(2);
   return { P, E, PN, pnPorId, via, vaga, trem, arestas, RAMAL, comp, pontoTrem, fila, parados, passo, aquece, ateFechar, reinicia, reiniciaTrens, semeiaCarros, get carros() { return carros; }, get noPatio() { return noPatio; } };
 })();

@@ -7,17 +7,23 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 ## Estrutura
 
 - `index.html`, `css/estilo.css`: página e estilo
-- `js/mundo.js`: desenho da cidade e do porto (three.js)
+- `js/mundo.js`: desenho da cidade (three.js)
+- `js/porto.js`: muros, portões, pátios, Silão, Moegão, Pátio de Triagem e a camada de áreas
 - `js/simulacao.js`: caminhões, trens e passagens em nível; as premissas ficam no início do arquivo
 - `js/app.js`: câmera, painel, cenários e roteiro
-- `dados/cidade.js`: dados geográficos já preparados
+- `dados/cidade.js`: ruas, trilhos e edificações já preparados
+- `dados/porto.js`: poligonal, contornos das áreas, muros, portões, torres do Moegão e passagens em nível
+- `dados/areas.js`: arrendatário, contrato, prazo e perfil de cada área, editado à mão
 - `ferramentas/preparar.mjs`: gera `dados/cidade.js` a partir do OpenStreetMap e das edificações da Microsoft
+- `ferramentas/porto.py`: gera `dados/porto.js` a partir do KML da poligonal e das coordenadas lidas nas figuras do PDZ
 
 ## Dados e licenças
 
 - Mapa: © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright), licença [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 - Edificações: [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), licença ODbL 1.0
 - `dados/cidade.js` é uma base derivada dessas duas e segue a mesma ODbL 1.0
+- `dados/porto.js` e `dados/areas.js`: lidos de documentos públicos da Portos do Paraná, o [PDZ de Paranaguá](https://www.portosdoparana.pr.gov.br/sites/portos/files/documento/2025-01/pdz_paranagua_alteracao_outubro_24.pdf) (figuras 7, 33, 35, 40, 41 e 49), a [poligonal da Portaria 65/2023](https://www.portosdoparana.pr.gov.br/sites/portos/files/documento/2023-07/2023_paranagua.zip) e os [contratos de arrendamento](https://www.portosdoparana.pr.gov.br/Pagina/Contratos-de-Arrendamentos). Os contornos têm erro de alguns metros e não servem para medir ou decidir sobre limites
+- Google Maps e Street View: só referência visual para a arquitetura. Nenhuma imagem ou dado do Google está neste repositório; a página apenas abre links para lá
 - [three.js](https://threejs.org), licença MIT
 
 As fontes dos números estão no painel da página. Alguns traçados e premissas são interpretação dos autores e estão avisados na própria página.
