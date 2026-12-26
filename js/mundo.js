@@ -207,14 +207,10 @@ const Mundo = (() => {
     if (tipo === 'c') for (let i = 0; i < 13; i++) for (let j = 0; j < 8; j++) { const h = 2 + Math.floor(rnd() * 4); m.cx(x + (-a + L * (.17 + .055 * i)) * c - ((j - 3.5) * B * .117) * s, n + (-a + L * (.17 + .055 * i)) * s + ((j - 3.5) * B * .117) * c, 12.4, B * .11, t, z, z + h * 2.6, esc(CONT, rnd()), 11, esc(CONT, rnd())); }
     if (tipo === 't') { cx(L * .08, 0, L * .66, 1.6, z, z + 2, 0xdad6cc); for (let i = 0; i < 6; i++) cx(-a + L * (.24 + .11 * i), 0, 3, B * .7, z, z + 1.2, 0xcfcabf); } }
   const BERCOS = { 202: -48.5243, 204: -48.5218, 206: -48.5190, 208: -48.5162, 209: -48.5133, 211: -48.5107, 212: -48.5083, 213: -48.5059, 214: -48.5035 };
-  const CASCO = [0xc84b31, 0x23384a, 0xb8432f, 0x2f6f73, 0xd2603a, 0x3a4048]; let ib = 0;
-  const encosta = (lo, L, B, casco, tipo) => { cais.em(naLon(lo), o); const t = Math.atan2(o.dy, o.dx), nx = -o.dy, ny = o.dx; navio(porto, o.x + nx * (B / 2 + 5), o.y + ny * (B / 2 + 5), t, L, B, casco, tipo); };
-  for (const b in BERCOS) { encosta(BERCOS[b], 200 - (ib % 3) * 9, 31, CASCO[ib++ % 6], 'g'); }
-  [[-48.5003, 0x2c5a78], [-48.4972, 0x23384a], [-48.4941, 0x8d3a35]].forEach(([l, c]) => encosta(l, 275, 38, c, 'c'));
+  // os navios dos berços e os portêineres do TCP se movem: ver operacao.js
   { const a = geo(-25.49970, -48.5449), b = geo(-25.50205, -48.5355), c = geo(-25.50030, -48.5458); navio(porto, a[0], a[1] + 6, 3.2, 185, 28, 0x3a4048, 'g'); navio(porto, b[0], b[1] + 4, 3.24, 175, 28, 0xb8432f, 't'); navio(porto, ...geo(-25.4955, -48.5120), .15, 205, 32, 0xd2603a, 'g'); navio(porto, ...geo(-25.4949, -48.5330), .1, 190, 30, 0x2f6f73, 'g'); }
-  const noCais = (lo, rec, f) => { cais.em(naLon(lo), o); const t = Math.atan2(o.dy, o.dx); f(o.x + o.dy * rec, o.y - o.dx * rec, t, Math.cos(t), Math.sin(t)); };
-  // portêineres do TCP
-  for (let i = 0; i < 10; i++) noCais(-48.5014 + i * .00085, 14, (x, y, t, c, s) => { const Z = rgb(0x2f5fb0); for (const [u, v] of [[-8, -9], [8, -9], [-8, 9], [8, 9]]) porto.cx(x + u * c - v * s, y + u * s + v * c, 1.8, 1.8, t, 0, 34, Z, 5); porto.cx(x - 14 * s, y + 14 * c, 5, 80, t, 34, 37, Z, 5); porto.cx(x + 4 * s, y - 4 * c, 9, 9, t, 37, 42, rgb(0xe8e4da), 5); luzes.push([x, y, 33, 46, 1], [x - 22 * s, y + 22 * c, 33, 0, 1], [x - 53 * s, y + 53 * c, 38, 0, 2]); });
+  for (let x = 3410; x < 4250; x += 62) { cais.em(naLon(x / KX + LO0), o); luzes.push([o.x + o.dy * 12, o.y - o.dx * 12, 0, 46, 1]); } // refletores dos portêineres
+  for (let x = 1040; x < 4290; x += 62) { cais.em(naLon(x / KX + LO0), o); luzes.push([o.x - o.dy * 20, o.y + o.dx * 20, 0, 50, 1]); } // convés dos navios atracados
 
   // galerias elevadas: trecho [a,b] com apoios
   function galeria(m, pts, y, larg, cor, k = 4) { const porto = m; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], ya = Array.isArray(y) ? y[i - 1] : y, yb = Array.isArray(y) ? y[i] : y, L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, h = larg / 2, H = larg * .85, P = (s, v, z) => [a[0] + dx * s - dy * v, ya + (yb - ya) * s / L + z, -(a[1] + dy * s + dx * v)], c = rgb(cor);
@@ -247,5 +243,5 @@ const Mundo = (() => {
     gr.visible = false; cena.add(gr); return fitas[nome] = gr; }
   const passagens = D.passagens.map((p, i) => ({ i, x: p[0] * U, y: p[1] * U, n: p[2] }));
   const nomes = D.nomes.map(n => ({ n: n[0], x: n[1] * U, y: n[2] * U, r: n[3] * U }));
-  return { cena, sol, ceu, luzes, comLuz, caixas, uni, uLarg, geo, paraGeo, Rota, rotas, trens, vias, trilhosV, abrePera, vagas, passagens, nomes, conta, moegao, camadas: obra.camadas, bairros, TORRES, PORTOES, BERCOS, fita, fitas, cais, lim: [X0, X1, Y0, Y1], centroMoega, malhasPredios };
+  return { Malha, rgb, hash, poeMalha, embarque: obra.embarque, cena, sol, ceu, luzes, comLuz, caixas, uni, uLarg, geo, paraGeo, Rota, rotas, trens, vias, trilhosV, abrePera, vagas, passagens, nomes, conta, moegao, camadas: obra.camadas, bairros, TORRES, PORTOES, BERCOS, fita, fitas, cais, lim: [X0, X1, Y0, Y1], centroMoega, malhasPredios };
 })();

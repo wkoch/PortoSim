@@ -139,12 +139,13 @@ const Porto = (() => {
       // anexos do lado sul: bombas, oficina e reservatório
       q(63.8, -27.4, 18, 6.8, 0, 4, COR.branco, 10, rgb(0x5f84b8), 4); q(47.3, -28, 10, 9.4, 0, 4.6, COR.branco, 5, rgb(0x5f84b8), 4); { const [px, , pn] = g(33.9, -27.6, 0); m.cil(px, -pn, 2.4, 0, 9, COR.branco, rgb(0xdedbd4), 5, 14, .4); } }
     // ---------- correias existentes: toda ponta chega a um armazém, silo, torre ou à linha de embarque ----------
-    { const C = O.correias, BEGE = 0xb6aa9c, FER = 0x9a7258, fer = rgb(0x8d5a38), sobe = (x, y) => K.cumeeira(x, y), g = (p, larg, cor, dx = 0, dy = 0) => galeria(m, p.map(q => [q[0] + dx, q[1] + dy]), p.map(q => q[2]), larg, cor), z = (p, h) => [p[0], p[1], h];
+    let embarque;
+    { const C = O.correias, r1 = K.nCais(C[1][2][0]) - C[1][2][1], linha1 = [...C[1], [3166, K.nCais(3166) - r1]], BEGE = 0xb6aa9c, FER = 0x9a7258, fer = rgb(0x8d5a38), sobe = (x, y) => K.cumeeira(x, y), g = (p, larg, cor, dx = 0, dy = 0) => galeria(m, p.map(q => [q[0] + dx, q[1] + dy]), p.map(q => q[2]), larg, cor), z = (p, h) => [p[0], p[1], h];
       const casinha = ([x, n, y], t = .15) => cx(m, x, n, t, 0, 0, 7, 6, y - 3, y + 5.6, rgb(0xada294), 2, rgb(0x8f8780));
       const chega = p => { const q = sobe(...p); casinha(q); return q; };
       // corredor leste: três galerias da casa de transferência do Silão até a linha de embarque
       for (const v of [-13, 0, 13]) g([z(C[0][0], v ? 22 : 24), z(C[0][1], v ? 22 : 24)], 5, 0xb0a698, v); F.casa(m, 2836, 2297, .15, 44, 15, 15, 31); F.casa(m, C[0][1][0], C[0][1][1] - 4, .16, 42, 14, 13, 30, fer);
-      g([[2836, 2299, 24], [2835, 2252.6, 34]], 5, BEGE); for (const v of [-7, 5]) g(C[1].map(p => z(p, 17)), 5, FER, 0, v); for (const p of [C[1][0], C[1][2]]) F.casa(m, p[0], p[1] - 1, .15, 9, 19, 12, 24, fer);
+      g([[2836, 2299, 24], [2835, 2252.6, 34]], 5, BEGE); for (const v of [-7, 5]) g(linha1.map(p => z(p, 17)), 5, FER, 0, v); for (const p of [linha1[0], linha1[3]]) F.casa(m, p[0], p[1] - 1, .15, 9, 19, 12, 24, fer);
       // PAR15 e Cotriguaçu até o corredor
       const q15 = chega([2543, 2332]); g([q15, z(C[2][0], 22), z(C[2][1], 22), [2828, 2364, 22]], 4.6, BEGE); F.casa(m, C[2][0][0], C[2][0][1], .17, 10, 10, 15, 29); F.casa(m, 2817, 2362.8, .11, 9, 9, 15, 30);
       const c1 = chega([2277, 2063]), c2 = sobe(2334, 2140); g([c1, c2, z(C[8][1], 22), z(C[2][0], 22)], 4.6, BEGE); F.casa(m, ...C[8][1], .6, 9, 9, 15, 28);
@@ -160,11 +161,8 @@ const Porto = (() => {
       const d = K.nCais(C[9][3][0]) - C[9][3][1], L9 = [2110, 2205, C[9][3][0], 2395, 2485].map(x => [x, K.nCais(x) - d, 17]); g([z(T12, 22), z(C[9][1], 19), z(C[9][2], 19), z(C[9][3], 17)], 4.6, BEGE); g(L9, 4.6, BEGE); for (const p of [C[9][1], C[9][2], C[9][3]]) F.casa(m, ...p, .5, 8.5, 8.5, 13, 25); for (const p of [L9[0], L9[4]]) F.casa(m, p[0], p[1], .15, 8, 8, 12, 24);
       // silos do PAR25: metálicos ligados ao corredor, de concreto ligados ao Moegão
       g([[2840, 2369.4, 24], [2935, 2384, 24]], 4, BEGE); g([[3071, 2350, 42], [3112, 2351, 42]], 4.4, BEGE);
-      // carregadores de navios
-      const carrega = (p, N, folga) => { const r = new K.Rota(p.map(q => [q[0], q[1]])), o = {}; for (let i = 0; i < N; i++) { r.em(folga + i * (r.L - 2 * folga) / (N - 1), o); const t = Math.atan2(o.dy, o.dx), x = o.x, n = o.y, c1 = rgb(0xb5652f), c2 = rgb(0x8d4d27); for (const a of [-6, 6]) for (const b of [-1, 11]) cx(m, x, n, t, a, b, 1.6, 1.6, 0, 20, c2); cx(m, x, n, t, 0, 5, 15, 15, 20, 24, c1); cx(m, x, n, t, 0, 5, 8, 8, 24, 38, c2, 2, c1); cx(m, x, n, t, 0, 30, 3.6, 46, 25, 28.5, c1); cx(m, x, n, t, 0, 52, 2.6, 2.6, 13, 25, rgb(0xb9b5aa)); cx(m, x, n, t, 0, -9, 3, 18, 27, 29, c1); } };
-      carrega(C[1], 6, 40); carrega(C[4].slice(1), 2, 70); carrega(L9, 2, 110); }
-    // guindastes móveis e carga geral na faixa
-    for (const [x, d, c] of [[1060, 0, 0xe0a92e], [1370, .5, 0x2f6fa8], [1620, -.4, 0xe0a92e], [1850, .3, 0xe0a92e], [2020, 0, 0x2f6fa8], [1730, .4, 0x2f6fa8]]) { const n = K.nCais(x) - 26, k = rgb(c), a = 1.2 + d; m.cx(x, n, 11, 11, .1, .6, 4, rgb(0x55595c)); m.cx(x, n, 5, 5, a, 4, 22, k); m.cx(x - 4 * Math.cos(a), n - 4 * Math.sin(a), 9, 6, a, 9, 14, k); const q = F.P(x, n, a); for (const v of [-1.1, 1.1]) { m.q(q(2, v, 18), q(44, v * .4, 46), q(44, v * .4, 47.6), q(2, v, 21), k, 5); m.q(q(44, v * .4, 46), q(2, v, 18), q(2, v, 21), q(44, v * .4, 47.6), k, 5); } }
+      embarque = [linha1, C[4].slice(1), L9].map(p => p.map(q => [q[0], q[1]])); } // os carregadores andam sobre estas linhas: ver operacao.js
+    // carga geral na faixa
     for (let i = 0; i < 46; i++) { const x = [1480, 1850, 2110, 2200][i % 4] + (hash(i + 3) - .5) * 90, n = K.nCais(x) - 44 - hash(i + 9) * 34, g = i % 3; if (g === 0) m.cx(x, n, 12.2, 2.5, .05, 0, 2.6 * (1 + i % 2), K.cont(hash(i)), 11, K.cont(hash(i))); else m.cx(x, n, 6 + 5 * hash(i + 1), 5, .05, 0, 2 + 2 * hash(i + 2), rgb([0xe9e4d6, 0xc9b28a, 0xa9b0b2][i % 3])); }
     for (const x of [1010, 1250, 1500, 1740, 1960, 2180, 2420, 2640, 2860, 3060]) F.poste(m, x, K.nCais(x) - 62, 28);
 
@@ -185,7 +183,7 @@ const Porto = (() => {
     // cerca da pera ferroviária, entre os trilhos e a rua
     { const r = trens.pera, o = {}, s0 = r.perto(2700, 2040).s, s1 = r.perto(3140, 2230).s, a = Math.min(s0, s1), b = Math.max(s0, s1), p = []; for (let s = a; s <= b; s += 14) { r.em(s, o); const e = o.x - o.dy * 16, f = o.y + o.dx * 16, g = o.x + o.dy * 16, h = o.y - o.dx * 16, rua = ([x, n]) => K.vias.some(v => v.c < 5 && v.p.some((q, i) => { if (!i) return false; const A = v.p[i - 1], X = q[0] - A[0], Y = q[1] - A[1], k = Math.max(0, Math.min(1, ((x - A[0]) * X + (n - A[1]) * Y) / (X * X + Y * Y || 1))); return Math.hypot(x - A[0] - k * X, n - A[1] - k * Y) < 7.5; })), fora = Math.hypot(e - 2950, f - 2170) > Math.hypot(g - 2950, h - 2170) ? [e, f] : [g, h]; if (rua(fora) || Math.hypot(fora[0] - K.centro[0], fora[1] - K.centro[1]) < 82) { alambrado(m, p, 3, COR.branco); p.length = 0; } else p.push(fora); } alambrado(m, p, 3, COR.branco); }
     poeMalha(chao, { mat: matDuplo }); poeMalha(m, { sombra: true, mat: matDuplo });
-    return { muros: L, arv, camadas: camadas(K, L) };
+    return { embarque, muros: L, arv, camadas: camadas(K, L) };
   }
 
   // ---------- Pátio de Triagem ----------
