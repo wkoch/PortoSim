@@ -8,7 +8,7 @@ const Predios = (() => {
   const FERRUGEM = [0xa3705c, 0xb58269, 0xc4957c, 0xd3ab95, 0x94786a, 0xb0917e]; // telha metálica avermelhada dos galpões
   const PAR = [0xf3eee2, 0xe8dfcf, 0xe2e6e4, 0xf1e2c9, 0xddd3c6, 0xead5c3], ACENTO = [0xb5573f, 0x6f8fa6, 0xc98a4b, 0x8a6f5c, 0x4f6f84, 0xa39c92, 0x6d8a72], pega = (a, h) => a[Math.floor(h * a.length) % a.length];
   // torres com a cor conferida na rua: [x, n, raio, parede, detalhe]; as outras têm cor sorteada
-  const VISTOS = [[3186, 1178, 22, 0xf4f3ee, 0x5d9a86], [3191, 1265, 22, 0xf2f3f2, 0x4a7fb0], [2340, 1081, 14, 0xf6f6f4, 0x3f6fd0]], visto = (x, y) => VISTOS.find(v => Math.hypot(x - v[0], y - v[1]) < v[2]);
+  const VISTOS = [[2928, 716, 10, 0xe6b63c, 0x7d7358], [2921, 699, 8, 0xb9c6d4, 0x8fa3b5], [2740, 525, 10, 0xcfc9c4, 0xb8463c], [3186, 1178, 22, 0xf4f3ee, 0x5d9a86], [3191, 1265, 22, 0xf2f3f2, 0x4a7fb0], [2340, 1081, 14, 0xf6f6f4, 0x3f6fd0]], visto = (x, y) => VISTOS.find(v => Math.hypot(x - v[0], y - v[1]) < v[2]);
   const serve = D => P.n === D.R.length / 6 + D.P.length;
   const alt = j => (B[j * 2] || 0) / 4, classe = j => B[j * 2 + 1], torres = j => T.get(j) || [], barro = j => classe(j) < 6;
   const teto = (rgb, j, h, galpao) => { const c = (galpao ? FERRUGEM[classe(j)] : 0) || (TETO[classe(j)] ?? TETO[8]), f = .94 + h * .12, q = s => Math.min(255, Math.round((c >> s & 255) * f)); return rgb(q(16) << 16 | q(8) << 8 | q(0)); };
