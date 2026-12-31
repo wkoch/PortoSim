@@ -3,12 +3,16 @@
 import fs from 'fs'; import vm from 'vm';
 const raiz = new URL('..', import.meta.url).pathname, le = f => fs.readFileSync(raiz + f, 'utf8'), txt = le('dados/cidade.js');
 const g = { console }; g.window = g; vm.createContext(g); for (const f of ['dados/cidade.js', 'dados/porto.js', 'dados/areas.js']) vm.runInContext(le(f), g);
-vm.runInContext(le('js/porto.js') + ';globalThis.Porto=Porto', g); vm.runInContext(le('js/lugares.js') + ';globalThis.Lugares=Lugares', g); vm.runInContext(le('js/marcos.js') + ';globalThis.Marcos=Marcos', g);
+vm.runInContext(le('js/faixa.js') + ';globalThis.Faixa=Faixa', g); vm.runInContext(le('js/porto.js') + ';globalThis.Porto=Porto', g); vm.runInContext(le('js/lugares.js') + ';globalThis.Lugares=Lugares', g); vm.runInContext(le('js/marcos.js') + ';globalThis.Marcos=Marcos', g);
 const D = g.CIDADE, U = D.u, LARG = [9.5, 11, 9, 8, 6.8, 5, 7, 5], FOLGA = .5;
 const fixo = (x, y) => g.Porto.cede(x, y) || g.Marcos.cede(x, y) || Math.hypot(x - 2198, y - 2427) < 5; // substituídos por desenho próprio
 // eixos do mapa que passam alguns metros ao lado da rua que a foto aérea mostra: [de, para], em metros
 const EIXO = [[[2461, 281.5], [2459, 284.5]], [[2477, 291], [2475.5, 293]], [[2655.5, 97], [2651.5, 98]], [[2650, 114], [2646.5, 115]]];
 for (const v of D.vias) for (let i = 0; i < v[4].length; i += 2) for (const [a, b] of EIXO) if (Math.hypot(v[4][i] * U - a[0], v[4][i + 1] * U - a[1]) < .1) { if (a[0] === 2655.5 && i > 2) { v[4].splice(i, 0, 2661.5 / U, 74 / U); i += 2; } v[4][i] = b[0] / U; v[4][i + 1] = b[1] / U; break; }
+// vias de serviço sem nome que o mapa passa por dentro dos armazéns da faixa: fica só o trecho a céu aberto
+D.vias = D.vias.flatMap(v => { if (v[0] !== 5 || v[1] >= 0 || v[3]) return [v]; const p = [], q = v[4]; for (let i = 0; i < q.length; i += 2) { if (i) { const a = [q[i - 2], q[i - 1]], b = [q[i], q[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * U / 4); for (let k = 1; k < n; k++) p.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, 1]); } p.push([q[i], q[i + 1], 0]); }
+  const toca = p.map(a => g.Faixa.sobre(a[0] * U, a[1] * U, 2)); if (!toca.some(Boolean)) return [v]; const partes = []; let t = null; p.forEach((a, i) => { if (toca[i]) { t = null; return; } if (!t) partes.push(t = []); t.push([...a, i]); });
+  return partes.filter(t => t.length > 5).map(t => [v[0], v[1], v[2], v[3], t.filter((a, i) => !a[2] || !i || i === t.length - 1).flatMap(a => [Math.round(a[0]), Math.round(a[1])])]); });
 // malha de busca das vias
 const C = 40, G = new Map(), ch = (i, j) => i * 100003 + j;
 for (const v of D.vias) { if (v[3]) continue; const p = v[4]; for (let i = 2; i < p.length; i += 2) { const a = [p[i - 2] * U, p[i - 1] * U], b = [p[i] * U, p[i + 1] * U], L = Math.hypot(b[0] - a[0], b[1] - a[1]), s = new Set(); for (let t = 0; t <= L + 9; t += 9) { const k = Math.min(1, t / (L || 1)); s.add(ch(Math.floor((a[0] + (b[0] - a[0]) * k) / C), Math.floor((a[1] + (b[1] - a[1]) * k) / C))); } for (const q of s) { G.has(q) || G.set(q, []); G.get(q).push([...a, ...b, LARG[v[0]] / 2]); } } }

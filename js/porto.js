@@ -23,7 +23,7 @@ const Porto = (() => {
   const MUROS = O.muros.flatMap(m => m[1] !== 'faixa' ? [m] : [[m[0], 'faixa', 0, [...m[3].slice(4, 9), [1583.5, 2438.2], [1586, 2450]]], [m[0], 'faixa', 0, [[1656, 2445], [1655.4, 2431.6], ...m[3].slice(9, 13), [2061.8, 2397.1], [2082.4, 2398.4], [2082.4, 2421.5], [2113.6, 2422], [2114.6, 2400], ...m[3].slice(18)]]]);
   // o mapa junta o prédio de controle do Portão 4 ao armazém vizinho; aqui o armazém começa 12 m adiante
   const ajusta = D => { const R = D.R, U = D.u; for (let i = 0; i < R.length; i += 6) if (R[i + 5] === 3 && Math.hypot(R[i] * U - 2198, R[i + 1] * U - 2427) < 5) { R[i] += 15 / U; R[i + 1] += 1.5 / U; R[i + 2] -= 6 / U; } };
-  const cede = (x, y) => CEDE.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]) || dentro(PATIO, x, y);
+  const cede = (x, y) => CEDE.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]) || dentro(PATIO, x, y) || Faixa.cede(x, y);
   const naFaixa = (() => { const m = O.muros[0][3], p = [...m, [3122, 2700], [905, 2720]]; return (x, y) => x > 900 && x < 3125 && y > 2380 && dentro(p, x, y); })();
   const noSilo = (x, y) => dentro(area('PAR25'), x, y);
 
@@ -117,7 +117,7 @@ const Porto = (() => {
     // ao lado do Portão 4, o prédio de controle com volume curvo sobre a marquise
     F.budant(m, [2159.6, 2408, 12.3, 12.4, .04]);
     { const g = por('TCP'), t = -1.44; cx(m, ...g, t, 0, 2, 40, 16, 6, 8.2, COR.branco, 5, rgb(0x3f74b4)); for (const a of [-18, -9, 0, 9, 18]) { cx(m, ...g, t, a, 2, 1.4, 6, 0, 6, COR.concreto); } cx(m, ...g, t, 40, 26, 30, 17, 0, 15, COR.branco, 10, rgb(0xd5d8d8)); cx(m, ...g, t, 27, 26, 5, 18, 0, 17, rgb(0x3f74b4)); }
-    for (const [x, n, rr, h] of [[2455, 1522, 15, 20], [2689, 1820, 17, 19], [2722, 1796, 17, 19], [2750, 1771, 17, 19]]) m.cil(x, n, rr, 0, h, rgb(0xe3e2da), rgb(0xcfcdc4), 6, 20, rr * .42);
+    for (const [x, n, rr, h] of [[2455, 1522, 15, 20], [2689, 1820, 17, 19], [2722, 1796, 17, 19], [2750, 1771, 17, 19]]) m.cil(x, n, rr, 0, h, rgb(0xd6cfc1), rgb(0xbfb19c), 6, 20, rr * .42);
     // palácios da administração
     { const f = rgb(0x6f7373), l = rgb(0xdcd9cd), e = rgb(0x4d5150), a = rgb(0x8f8c84); // telhados vistos de cima: painéis de fibrocimento, claraboia e jardins internos
       F.palacio(m, TAGUARE, { vaos: 11, ponta: 10, z: 6.4, alt: 2.3, faces: [-1, 1], portas: [3.5, 8.5], marquises: [[3.5, 2], [8.5, 2]], topo: [[-8, -2.5, 22, 12, .9, l, 4], [-31, -4, 12, 17, .25, f, 4], [-8, -11.2, 24, 4.4, .25, f, 4], [13, -8, 8, 12, .25, a, 4], [31, -6, 11, 15, .25, f, 4], [-8, 4.8, 24, 1, .5, a, 5], [21.5, 0, 9, 7, .15, e, 5]] });
@@ -163,7 +163,7 @@ const Porto = (() => {
       g([[2840, 2369.4, 24], [2935, 2384, 24]], 4, BEGE); g([[3071, 2350, 42], [3112, 2351, 42]], 4.4, BEGE);
       embarque = [linha1, C[4].slice(1), L9].map(p => p.map(q => [q[0], q[1]])); } // os carregadores andam sobre estas linhas: ver operacao.js
     // carga geral na faixa
-    for (let i = 0; i < 46; i++) { const x = [1480, 1850, 2110, 2200][i % 4] + (hash(i + 3) - .5) * 90, n = K.nCais(x) - 44 - hash(i + 9) * 34, g = i % 3; if (g === 0) m.cx(x, n, 12.2, 2.5, .05, 0, 2.6 * (1 + i % 2), K.cont(hash(i)), 11, K.cont(hash(i))); else m.cx(x, n, 6 + 5 * hash(i + 1), 5, .05, 0, 2 + 2 * hash(i + 2), rgb([0xe9e4d6, 0xc9b28a, 0xa9b0b2][i % 3])); }
+    for (let i = 0; i < 46; i++) { const x = [1480, 1590, 2130, 2215][i % 4] + (hash(i + 3) - .5) * 90, n = K.nCais(x) - 44 - hash(i + 9) * 34, g = i % 3; if (g === 0) m.cx(x, n, 12.2, 2.5, .05, 0, 2.6 * (1 + i % 2), K.cont(hash(i)), 11, K.cont(hash(i))); else m.cx(x, n, 6 + 5 * hash(i + 1), 5, .05, 0, 2 + 2 * hash(i + 2), rgb([0xe9e4d6, 0xc9b28a, 0xa9b0b2][i % 3])); }
     for (const x of [1010, 1250, 1500, 1740, 1960, 2180, 2420, 2640, 2860, 3060]) F.poste(m, x, K.nCais(x) - 62, 28);
 
     // ---------- TCP: pilhas em três blocos, pórticos de pátio, armazém ferroviário ----------
@@ -178,6 +178,7 @@ const Porto = (() => {
       carros(p4('PAR07'), .82, .985, .05, .93, .9); carros(p4('PAR07'), .06, .3, .55, .93, .7); const q = area('PAR12'); carros([q[0], q[1], q[2], [q[0][0] + q[2][0] - q[1][0], q[0][1] + q[2][1] - q[1][1]]], .42, .96, .1, .9, .92); const g = area('PAR10'); carros([[g[2][0] - 118, g[2][1] - 16], [g[2][0] - 8, g[2][1] - 2], g[4], [g[2][0] - 100, g[2][1] - 170]], .1, .95, .08, .9, .85);
       function p4(n) { return area(n); } for (const n of ['PAR07', 'PAR12', 'PAR10']) { const p = area(n), z = meio(p); for (const w of p) if (hash(w[0]) > .25) F.poste(m, w[0] * .82 + z[0] * .18, w[1] * .82 + z[1] * .18, 26); } }
 
+    Faixa.monta(K, F, m);
     patio(K, F, m, chao, arv);
     moega(K, F, matDuplo);
     // cerca da pera ferroviária, entre os trilhos e a rua

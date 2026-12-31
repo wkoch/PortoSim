@@ -5,7 +5,7 @@
 import fs from 'fs'; import vm from 'vm'; import { paraUtm, JAN } from './satelite.mjs';
 const raiz = new URL('..', import.meta.url).pathname, le = f => fs.readFileSync(raiz + f, 'utf8'), txt = le('dados/cidade.js'), pasta = process.argv[2] + '/';
 const g = { console }; g.window = g; vm.createContext(g); for (const f of ['dados/cidade.js', 'dados/porto.js', 'dados/areas.js']) vm.runInContext(le(f), g);
-vm.runInContext(le('js/porto.js') + ';globalThis.Porto=Porto', g); vm.runInContext(le('js/lugares.js') + ';globalThis.Lugares=Lugares', g); vm.runInContext(le('js/marcos.js') + ';globalThis.Marcos=Marcos', g);
+vm.runInContext(le('js/faixa.js') + ';globalThis.Faixa=Faixa', g); vm.runInContext(le('js/porto.js') + ';globalThis.Porto=Porto', g); vm.runInContext(le('js/lugares.js') + ';globalThis.Lugares=Lugares', g); vm.runInContext(le('js/marcos.js') + ';globalThis.Marcos=Marcos', g);
 const D = g.CIDADE, U = D.u, KX = 100480, KY = 110790, pares = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i] * U, a[i + 1] * U]); return o; };
 const dentro = (p, x, y) => { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) d = !d; return d; };
 const caixa = p => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [a, b, c, d]; };

@@ -9,6 +9,7 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 - `index.html`, `css/estilo.css`: página e estilo
 - `js/mundo.js`: desenho da cidade (three.js)
 - `js/porto.js`: muros, portões, pátios, Silão, Moegão, Pátio de Triagem e a camada de áreas
+- `js/faixa.js`: armazéns, silos, pátios e correias da faixa portuária e dos terminais vizinhos
 - `js/marcos.js`: pontos de referência da cidade (santuário, igrejas, estação, rodoviária, mercados, estádio e outros) e o detalhe de rua do Rocio e do Centro
 - `js/lugares.js`: hospitais, Instituto de Educação, praças, comércio grande, Aeroparque e aeroporto
 - `js/ceu.js`: posição do sol e da lua, relógio, clima sorteado e iluminação noturna
