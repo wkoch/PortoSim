@@ -19,7 +19,7 @@ const Predios = (() => {
   // prédio alto: sacadas, faixa vertical colorida, casa de máquinas e caixa-d'água; ind = torre industrial
   function torre(m, rgb, { x, y, w, h, t, z, y0 = 0, H, H2, F = 0, ind }) {
     const c = Math.cos(t), s = Math.sin(t), cx = (u, v, l, d, a, b, cor, k = 5, top = cor, kt = 5) => m.cx(x + u * c - v * s, y + u * s + v * c, l, d, t, a, b, cor, k, top, kt);
-    if (ind) { const cor = rgb(pega([0xb9b4aa, 0xa9a59c, 0xc9c3b6, 0x9aa1a4], H)); cx(0, 0, w, h, y0, z, cor, 2, rgb(0x98938a)); if (w * h > 60) { cx(w * .2, 0, w * .35, h * .5, z, z + 2.6, rgb(0x8c8780), 2); cx(-w / 2 - .9, 0, 1.6, Math.min(3, h * .5), y0, z * .96, rgb(0x7f7b74), 5); } return; }
+    if (ind) { const cor = rgb(pega([0xb9b4aa, 0xa9a59c, 0xc9c3b6, 0x9aa1a4], H)); cx(0, 0, w, h, y0, z, cor, 2, rgb(0x98938a)); if (w * h > 60) { cx(w * .2, 0, w * .35, h * .5, z, z + 2.6, rgb(0x8c8780), 2); cx(-w / 2 + .4, 0, 1, Math.min(3, h * .5), y0, z + 1.4, rgb(0x7f7b74), 5); } return; }
     const vista = visto(x, y), par = rgb(vista ? vista[3] : pega(PAR, H)), ac = rgb(vista ? vista[4] : pega(ACENTO, H2)), claro = rgb(0xf8f5ee), lj = rgb(0xc7c2b7), longo = w >= h, L = longo ? w : h, W = longo ? h : w, bl = (u, v, l, d, a, b, cor, k) => longo ? cx(u, v, l, d, a, b, cor, k) : cx(v, u, d, l, a, b, cor, k);
     cx(0, 0, w, h, y0, z, par, 1 + F, lj, 5 + F); cx(0, 0, w + .3, h + .3, z, z + .9, par, 5, lj); bl(0, 0, Math.min(4.2, L * .16), W + .6, y0, z + 1.5, ac);
     if (H2 < .3) { bl(0, 0, L + .5, W * .3, y0, z + 1.1, ac); }

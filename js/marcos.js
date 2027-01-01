@@ -28,9 +28,9 @@ const Marcos = (() => {
     // Rocio: casas baixas, telhado de fibrocimento, barro ou telha escura, caixa-d'água, puxado nos fundos
     const dois = n ? n > 1 : A > 70 && H3 < .13, z = A < 45 ? 2.6 : dois ? 5.9 : 3, cp = pega(PAR1, H2), laje = medido ? lajeM && H > .5 : H > .9, te = telha(H < .46 ? pega(CIN, H2 * 7 % 1) : H < .68 ? pega(MAR, H2 * 5 % 1) : pega(BAR, H2 * 11 % 1)), dz = Math.min(2.4, Math.min(w, h) * .2);
     parede(0, z, cp, 1 + F); parede(0, .35, rgb(0x9d968a), 5, .08);
-    if (laje) { m.q(P(-a, -b, z), P(a, -b, z), P(a, b, z), P(-a, b, z), telha(rgb(0xc3bdb1)), 5 + F); parede(z, z + .5, cp, 5, .04); } else if (w / h < 1.5 && H3 > .4) quatro(z, dz, .6, te, 3 + F); else duas(z, dz, .55, te, (H < .46 ? 4 : 3) + F, cp);
+    if (laje) { m.q(P(-a, -b, z), P(a, -b, z), P(a, b, z), P(-a, b, z), telha(rgb(0xc3bdb1)), 5 + F); parede(z, z + .5, cp, 5, .04); } else if (w / h < 1.5 && H3 > .4) quatro(z, dz, .3, te, 3 + F); else duas(z, dz, .3, te, (H < .46 ? 4 : 3) + F, cp);
     if (A > 38 && H2 * 13 % 1 < .42) { const u = a * .45 * (H3 < .5 ? 1 : -1), z0 = laje ? z : z + dz * .55; bl(u, b * .25, 1.7, 1.7, z0 - .4, z0 + .9, rgb(0xb9b2a4)); m.cil(x + u * ct - b * .25 * st, y + u * st + b * .25 * ct, .85, z0 + .9, z0 + 2, rgb(H3 < .7 ? 0x3f7fbf : 0xa9b0b3), rgb(0x35699c), 5, 8, .15); }
-    if (A > 50 && H * 17 % 1 < .45) { const v = b + 1.3, u = a * .4 * (H2 < .5 ? 1 : -1); bl(u, v, w * .5, 2.6, 0, 2.3, cp); bl(u, v, w * .54, 3, 2.3, 2.45, pega(CIN, H3), 4); }
+    if (A > 50 && H * 17 % 1 < .45) { const v = b + 1.3, u = a * .4 * (H2 < .5 ? 1 : -1); if (!Casario.batida(Casario.cantos(x + u * ct - v * st, y + u * st + v * ct, w * .5, 2.6, t), i / 6)) { bl(u, v, w * .5, 2.6, 0, 2.3, cp); bl(u, v, w * .54, 2.8, 2.3, 2.45, pega(CIN, H3), 4); } }
     if (!laje && A > 60 && H2 * 23 % 1 < .03) { const f = s => P(a * .55 * s[0], -b * (1 - s[1]), z + dz * s[1] + .18); m.q(f([-1, .2]), f([1, .2]), f([1, .8]), f([-1, .8]), rgb(0x24365c), 5); }
     CASAS.push([x, y, w, h, t, i]); return true;
   }

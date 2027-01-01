@@ -26,6 +26,7 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 - `ferramentas/ruas.mjs`: apara, move ou retira de `dados/cidade.js` as edificações que invadem o leito das ruas; rode depois de `preparar.mjs`
 - `ferramentas/satelite.mjs`: baixa para uma pasta as alturas e contornos do Open Buildings e a imagem do CBERS-4A
 - `ferramentas/predios.mjs`: com `--novos`, acrescenta a `cidade.js` as edificações que faltam (rode `ruas.mjs` em seguida); sem opção, mede altura e cor e grava `dados/predios.js`. Rode de novo sempre que `cidade.js` mudar
+- `ferramentas/sobras.mjs`: tira de `dados/cidade.js` as construções que se atravessam (apara, divide ou retira a que perde menos área) e mantém `dados/predios.js` alinhado. Uso: `node ferramentas/sobras.mjs ferramentas/ocupam.json`, depois de `ruas.mjs` e `predios.mjs`; `ocupam.json` guarda as bases dos modelos próprios
 - `ferramentas/porto.py`: gera `dados/porto.js` a partir do KML da poligonal e das coordenadas lidas nas figuras do PDZ
 
 ## Norte, sol e clima
