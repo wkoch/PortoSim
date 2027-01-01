@@ -10,6 +10,8 @@ const Casario = (() => {
   const SINAL = [0xc4342d, 0x1f56a5, 0xf0b92e, 0x23272b, 0x2f8a56, 0xf2f0ea, 0xd96a2a, 0x5a3f8c, 0x1f56a5, 0xc4342d].map(rgb), TOLDO = [0xb8332f, 0x24507e, 0x2d6a4c, 0x34383c, 0xe9e5da, 0x8c2f2b].map(rgb), FOLHA = [0x7a4a30, 0x5b3a2a, 0x2f5d8a, 0x3f6e52, 0x8c2f2b, 0x6b5a48].map(rgb), CLARO = rgb(0xf7f2e6), VIDRO = rgb(0x40535f), VITRINE = rgb(0x55707c), ACO = rgb(0xa9adae), FERRO = rgb(0x2b2f33);
   // fachadas vistas na rua: [x, n, tipo, andares, parede, detalhe]
   const VISTAS = [
+    // Oceania
+    [3510, 1154, 'm', 3, 0xf3f4f2, 0x9fc4c6], [3493.7, 1166, 'c', 2, 0xefe2cf, 0xb5533c], [3485.4, 1172, 'c', 2, 0xe9e4da, 0x6b5a4e], [3717, 1371, 'm', 2, 0xc9cccb, 0x8d9499],
     // Costeira
     [3182, 1618, 'l', 1, 0xf1f1ee, 0x2f9a5c], [3165, 1630, 'l', 1, 0xf3f3f0, 0xa9adaf], [3236, 1221, 'c', 2, 0xf0c53a, 0xf1ece0], [3290, 1186, 'm', 2, 0xf1f1ee, 0x2a3f55], [3270, 1198, 'c', 2, 0xe9b13c, 0x8a5a43], [3062, 1292, 'l', 1, 0xdfeaf2, 0x3f7fc0], [3084, 1204, 'm', 2, 0xb9bcbd, 0xe9e9e6], [3307, 1450, 'c', 2, 0xf4f4f0, 0xc9ced0], [3390, 1472, 'l', 1, 0x3f8fcf, 0x2f6fa8], [3376, 1483, 'l', 1, 0x2f8f78, 0x23574a],
     // João Gualberto
