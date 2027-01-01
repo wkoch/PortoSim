@@ -12,7 +12,7 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 - `js/faixa.js`: armazéns, silos, pátios e correias da faixa portuária e dos terminais vizinhos
 - `js/marcos.js`: pontos de referência da cidade (santuário, igrejas, estação, rodoviária, mercados, estádio e outros) e o detalhe de rua do Rocio e do Centro
 - `js/casario.js`: casas e lojas geminadas do Centro, com fachadas conferidas rua a rua
-- `js/bairros.js`: prédios marcantes dos bairros, modelados um a um (João Gualberto, Costeira, Oceania e Ilha dos Valadares)
+- `js/bairros.js`: prédios marcantes dos bairros, modelados um a um (João Gualberto, Costeira, Oceania, Ilha dos Valadares e Palmital)
 - `js/lugares.js`: hospitais, Instituto de Educação, praças, comércio grande, Aeroparque e aeroporto
 - `js/ceu.js`: posição do sol e da lua, relógio, clima sorteado e iluminação noturna
 - `js/simulacao.js`: caminhões, trens e passagens em nível; as premissas ficam no início do arquivo
