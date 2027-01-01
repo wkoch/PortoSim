@@ -18,12 +18,13 @@ const Quadras = (() => {
   function prepara(D, vias, excluido) {
     fora = (x, n) => Marcos.zona(x, n) > 0 || excluido(x, n); const U = D.u;
     for (let i = 0; i < D.R.length; i += 6) { const x = D.R[i] * U, n = D.R[i + 1] * U, t = D.R[i + 4] / 100; poe(OC, chave(x, n, 40), [x, n, D.R[i + 2] * U / 2, D.R[i + 3] * U / 2, Math.cos(t), Math.sin(t), i / 6]); }
+    Vilas.LOTES.forEach(([x, n, a, b, c, s], i) => poe(OC, chave(x, n, 40), [x, n, a, b, c, s, 'V' + i]));
     D.P.forEach(([, r], ip) => { const p = []; p.id = 'P' + ip; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < r.length; i += 2) { const x = r[i] * U, n = r[i + 1] * U; p.push([x, n]); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, n); d = Math.max(d, n); } for (let X = Math.floor(a / 40); X <= Math.floor(b / 40); X++) for (let N = Math.floor(c / 40); N <= Math.floor(d / 40); N++) poe(POLS, X * 9999 + N, p); });
     for (const v of vias) for (let i = 1; i < v.p.length; i++) { const a = v.p[i - 1], b = v.p[i], l = [a, b, LARG[v.c] / 2, v], f = (u, s) => Math.floor((u + s * 46) / 40); for (let X = f(Math.min(a[0], b[0]), -1); X <= f(Math.max(a[0], b[0]), 1); X++) for (let N = f(Math.min(a[1], b[1]), -1); N <= f(Math.max(a[1], b[1]), 1); N++) poe(LG, X * 9999 + N, l); }
   }
   const POLS = new Map(), PARTIDO = new Set();
   const bairro = (x, n) => { if (fora(x, n)) return null; let m = 1e9, r = null; for (const b of BAIRROS) { const d = Math.hypot(x - b[1], n - b[2]); if (d < m) { m = d; r = b; } } return r; };
-  const ocupa = (x, n, f = .3, menos = -1) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of OC.get(chave(x + a * 40, n + b * 40, 40)) || []) { if (q[6] === menos) continue; const dx = x - q[0], dn = n - q[1]; if (Math.abs(dx * q[4] + dn * q[5]) < q[2] + f && Math.abs(dn * q[4] - dx * q[5]) < q[3] + f) return true; } for (const p of POLS.get(chave(x, n, 40)) || []) if (!PARTIDO.has(p.id) && p.id !== menos && noPol(p, x, n)) return true; return false; };
+  const ocupa = (x, n, f = .3, menos = -1, semLote = false) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of OC.get(chave(x + a * 40, n + b * 40, 40)) || []) { if (q[6] === menos || semLote && String(q[6])[0] === 'V') continue; const dx = x - q[0], dn = n - q[1]; if (Math.abs(dx * q[4] + dn * q[5]) < q[2] + f && Math.abs(dn * q[4] - dx * q[5]) < q[3] + f) return true; } for (const p of POLS.get(chave(x, n, 40)) || []) if (!PARTIDO.has(p.id) && p.id !== menos && noPol(p, x, n)) return true; return false; };
   const perto = (x, n) => LG.get(chave(x, n, 40)) || [];
   const naRua = (x, n, f = 0, menos) => perto(x, n).some(([a, b, l, v]) => { if (v === menos) return false; const dx = b[0] - a[0], dn = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (n - a[1]) * dn) / (dx * dx + dn * dn || 1))); return Math.hypot(x - a[0] - k * dx, n - a[1] - k * dn) < l + f; });
   // rua mais próxima: [distância até a borda, pé no eixo, direção, meia largura, via]
@@ -84,5 +85,5 @@ const Quadras = (() => {
     passo.pendente = !!falta; return mudou;
   }
   let conta = 0;
-  return { BAIRROS, prepara, bairro, casa, bloco, passo, monta: k => { K = k; }, info: () => ({ casas: total, quadras: feitas.size, pendente: !!passo.pendente }) };
+  return { BAIRROS, naRua: (x, n, f) => naRua(x, n, f), ocupa: (x, n, f) => ocupa(x, n, f, -1, true), prepara, bairro, casa, bloco, passo, monta: k => { K = k; }, info: () => ({ casas: total, quadras: feitas.size, pendente: !!passo.pendente }) };
 })();

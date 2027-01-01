@@ -13,6 +13,7 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 - `js/marcos.js`: pontos de referência da cidade (santuário, igrejas, estação, rodoviária, mercados, estádio e outros) e o detalhe de rua do Rocio e do Centro
 - `js/casario.js`: casas e lojas geminadas do Centro, com fachadas conferidas rua a rua
 - `js/bairros.js`: prédios marcantes dos bairros, modelados um a um (João Gualberto, Costeira, Oceania, Ilha dos Valadares e Palmital)
+- `js/vilas.js`: marcos dos demais bairros (escolas, igrejas, praças, campos, postos, conjuntos, estação de tratamento, passarela) e as matas e mangues contornados pela foto aérea
 - `js/quadras.js`: casas dos demais bairros, com telhado, pintura e padrão de cada um, e o detalhe de rua (calçada, fiação, muro, quintal, carro) montado quando a câmera chega perto
 - `js/lugares.js`: hospitais, Instituto de Educação, praças, comércio grande, Aeroparque e aeroporto
 - `js/ceu.js`: posição do sol e da lua, relógio, clima sorteado e iluminação noturna
