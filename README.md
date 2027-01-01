@@ -12,6 +12,7 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 - `js/faixa.js`: armazéns, silos, pátios e correias da faixa portuária e dos terminais vizinhos
 - `js/marcos.js`: pontos de referência da cidade (santuário, igrejas, estação, rodoviária, mercados, estádio e outros) e o detalhe de rua do Rocio e do Centro
 - `js/casario.js`: casas e lojas geminadas do Centro, com fachadas conferidas rua a rua
+- `js/bairros.js`: prédios marcantes dos bairros, modelados um a um (João Gualberto)
 - `js/lugares.js`: hospitais, Instituto de Educação, praças, comércio grande, Aeroparque e aeroporto
 - `js/ceu.js`: posição do sol e da lua, relógio, clima sorteado e iluminação noturna
 - `js/simulacao.js`: caminhões, trens e passagens em nível; as premissas ficam no início do arquivo
@@ -26,6 +27,7 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 - `ferramentas/ruas.mjs`: apara, move ou retira de `dados/cidade.js` as edificações que invadem o leito das ruas; rode depois de `preparar.mjs`
 - `ferramentas/satelite.mjs`: baixa para uma pasta as alturas e contornos do Open Buildings e a imagem do CBERS-4A
 - `ferramentas/predios.mjs`: com `--novos`, acrescenta a `cidade.js` as edificações que faltam (rode `ruas.mjs` em seguida); sem opção, mede altura e cor e grava `dados/predios.js`. Rode de novo sempre que `cidade.js` mudar
+- `ferramentas/trocas.mjs`: separa em casas os blocos que o mapa fundiu num contorno só; rode antes de `sobras.mjs`
 - `ferramentas/sobras.mjs`: tira de `dados/cidade.js` as construções que se atravessam (apara, divide ou retira a que perde menos área) e mantém `dados/predios.js` alinhado. Uso: `node ferramentas/sobras.mjs ferramentas/ocupam.json`, depois de `ruas.mjs` e `predios.mjs`; `ocupam.json` guarda as bases dos modelos próprios
 - `ferramentas/porto.py`: gera `dados/porto.js` a partir do KML da poligonal e das coordenadas lidas nas figuras do PDZ
 
