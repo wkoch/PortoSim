@@ -18,9 +18,9 @@ Abra `index.html` no navegador. Não precisa instalar nada nem rodar servidor.
 - `js/lugares.js`: hospitais, Instituto de Educação, praças, comércio grande, Aeroparque e aeroporto
 - `js/ceu.js`: posição do sol e da lua, relógio, clima sorteado e iluminação noturna
 - `js/simulacao.js`: caminhões, trens e passagens em nível; as premissas ficam no início do arquivo
-- `js/operacao.js`: cais em movimento, com atracação, carregadores de grãos, guindastes de fertilizante e contêineres do TCP; as premissas ficam no início do arquivo
+- `js/operacao.js`: cais em movimento, com atracação, carregadores de grãos, guindastes de fertilizante e contêineres do TCP; na chuva os granéis fecham os porões e param; as premissas ficam no início do arquivo
 - `js/predios.js`: cor, andares e desenho dos prédios altos a partir das medidas
-- `js/app.js`: câmera, painel, cenários e roteiro
+- `js/app.js`: câmera, painel, cenários, roteiro e qualidade do desenho (ajusta sozinha em computador lento)
 - `dados/cidade.js`: ruas, trilhos e edificações já preparados
 - `dados/predios.js`: altura, cor do telhado e torre de cada edificação de `cidade.js`, na mesma ordem
 - `dados/porto.js`: poligonal, contornos das áreas, muros, portões, torres do Moegão e passagens em nível

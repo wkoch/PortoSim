@@ -26,6 +26,7 @@ const Ceu = (() => {
   const CLIMA = { limpo: { n: 'Limpo', nuvem: 0, chuva: 0, d: [100, 200] }, nublado: { n: 'Nublado', nuvem: .6, chuva: 0, d: [40, 90] }, chuva: { n: 'Chuva', nuvem: .85, chuva: .5, d: [60, 110] }, temporal: { n: 'Temporal', nuvem: 1, chuva: 1, d: [40, 80] } };
   const SEGUE = { limpo: [['nublado', .65], ['chuva', .35]], nublado: [['chuva', .48], ['temporal', .12], ['limpo', .4]], chuva: [['nublado', .3], ['temporal', .2], ['limpo', .5]], temporal: [['chuva', .7], ['nublado', .3]] };
   let falta = 45 + Math.random() * 45, raio = 0, proxRaio = 6;
+  const molha = () => CLIMA[E.agora].chuva > 0 || E.chuva > .05; // começa quando o tempo fecha e acaba com a última gota
   function sorteia() { let r = Math.random(); const [k] = SEGUE[E.agora].find(([, p]) => (r -= p) < 0) || SEGUE[E.agora][0]; E.agora = k; const [a, b] = CLIMA[k].d; falta = a + Math.random() * (b - a); }
   function clima(k) { E.clima = k; if (k === 'auto') falta = 4; else E.agora = k; }
 
@@ -83,5 +84,5 @@ const Ceu = (() => {
   }
   const PONTOS = ['norte', 'nordeste', 'leste', 'sudeste', 'sul', 'sudoeste', 'oeste', 'noroeste'], ponto = a => PONTOS[Math.round(a / 45) % 8];
   const hm = s => { const m = Math.round(s / 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
-  return { E, CLIMA, dir, sol, lua, instante, efemerides, epoca, clima, passo, aplica, ponto, hm, luzes: L.length };
+  return { E, CLIMA, molha, dir, sol, lua, instante, efemerides, epoca, clima, passo, aplica, ponto, hm, luzes: L.length };
 })();

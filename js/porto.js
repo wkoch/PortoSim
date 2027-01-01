@@ -2,6 +2,8 @@
 'use strict';
 const Porto = (() => {
   const O = window.PORTO, por = (n) => O.portoes.find(p => p[0] === n)[1], area = (n, i = 0) => O.par.filter(p => p[0] === n)[i][1];
+  // o mesmo teste para contornos grandes: guarda as arestas por faixa de 30 m e olha só as da faixa do ponto
+  const porFaixas = p => { const F = new Map(); for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; for (let k = Math.floor(Math.min(a[1], b[1]) / 30); k <= Math.floor(Math.max(a[1], b[1]) / 30); k++) { const l = F.get(k); l ? l.push(a, b) : F.set(k, [a, b]); } } return (x, y) => { const l = F.get(Math.floor(y / 30)); let d = false; if (l) for (let i = 0; i < l.length; i += 2) { const a = l[i], b = l[i + 1]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } return d; }; };
   const dentro = (p, x, y) => { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) d = !d; return d; };
   const meio = p => { let A = 0, X = 0, Y = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], c = a[0] * b[1] - b[0] * a[1]; A += c; X += (a[0] + b[0]) * c; Y += (a[1] + b[1]) * c; } return [X / 3 / A, Y / 3 / A]; };
   // os portões de caminhões ficam no eixo das coberturas (o mapa traz cada cobertura como se fosse um prédio): [x, n, largura, profundidade, giro]
@@ -258,5 +260,5 @@ const Porto = (() => {
     const A = window.AREAS, arr = O.par.map(([id, p]) => { const i = A.lista[id], cor = A.perfis[i.f][1], prev = i.t === 'd'; return { id, i, p, c: meio(p), a: chapa(p, 1.5, cor, prev ? .3 : .55, 6), l: lisa([denso([...p, p[0], p[1]])], prev ? cor : 0xffffff, prev ? 3 : 2.2, .8, 3, .95, true), op: prev ? .3 : .55 }; });
     return { pol: [...pol], arr, muros: [lisa(L.map(l => denso(l.p)), 0x173f86, 2.6, .6, 4.6, .95, false)], murosFortes: [lisa(L.map(l => denso(l.p)), 0x1b4fc0, 5, 1.4, 5, 1, true)], dentro };
   }
-  return { pecas, vagaLivre, ajusta, cede, naFaixa, noSilo, pista, monta, GAL, RAMO, MOEGA, POSTES, FACHADAS, dados: O, dentro };
+  return { pecas, vagaLivre, ajusta, cede, naFaixa, noSilo, pista, monta, GAL, RAMO, MOEGA, POSTES, FACHADAS, dados: O, dentro, porFaixas };
 })();

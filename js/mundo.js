@@ -17,14 +17,14 @@ const Mundo = (() => {
       const g = (a, t, k) => { if (a.length >= t) return a; const b = new a.constructor(Math.max(t, a.length * 2)); b.set(a); return b; };
       this.p = g(this.p, (this.n + nv) * 3); this.no = g(this.no, (this.n + nv) * 4); this.c = g(this.c, (this.n + nv) * 4); this.d = g(this.d, (this.n + nv) * 4); this.i = g(this.i, this.m + ni);
     }
-    v(x, y, z, nx, ny, nz, c, u, w, l, k) { const n = this.n++; this.p.set([x, y, z], n * 3); this.no.set([nx * 127, ny * 127, nz * 127, 0], n * 4); this.c.set([c[0], c[1], c[2], 255], n * 4); this.d.set([u, w, l, k], n * 4); return n; }
+    v(x, y, z, nx, ny, nz, c, u, w, l, k) { const n = this.n++, { p, no, c: co, d } = this; let i = n * 3; p[i] = x; p[i + 1] = y; p[i + 2] = z; i = n * 4; no[i] = nx * 127; no[i + 1] = ny * 127; no[i + 2] = nz * 127; co[i] = c[0]; co[i + 1] = c[1]; co[i + 2] = c[2]; co[i + 3] = 255; d[i] = u; d[i + 1] = w; d[i + 2] = l; d[i + 3] = k; return n; }
     // quadrilátero a,b,c,d anti-horário visto de fora; u = comprimento, v = altura
     q(a, b, c, d, cor, k = 0, v0 = 0, v1 = null) {
-      this.cresce(4, 6); const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], e = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]) < 1e-3 ? c : d, vx = e[0] - a[0], vy = e[1] - a[1], vz = e[2] - a[2];
-      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
-      const l = Math.hypot(ux, uy, uz), h = v1 ?? v0 + Math.hypot(vx, vy, vz), n = this.n;
+      this.cresce(4, 6); const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], e = Math.abs(d[0] - a[0]) + Math.abs(d[1] - a[1]) + Math.abs(d[2] - a[2]) < 1e-3 ? c : d, vx = e[0] - a[0], vy = e[1] - a[1], vz = e[2] - a[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= L; ny /= L; nz /= L;
+      const l = Math.sqrt(ux * ux + uy * uy + uz * uz), h = v1 ?? v0 + Math.sqrt(vx * vx + vy * vy + vz * vz), n = this.n;
       this.v(...a, nx, ny, nz, cor, 0, v0, l, k); this.v(...b, nx, ny, nz, cor, l, v0, l, k); this.v(...c, nx, ny, nz, cor, l, h, l, k); this.v(...d, nx, ny, nz, cor, 0, h, l, k);
-      this.i.set([n, n + 1, n + 2, n, n + 2, n + 3], this.m); this.m += 6;
+      const I = this.i, m = this.m; I[m] = I[m + 3] = n; I[m + 1] = n + 1; I[m + 2] = I[m + 4] = n + 2; I[m + 5] = n + 3; this.m += 6;
     }
     t(a, b, c, cor, k = 0) { this.q(a, b, c, c, cor, k); }
     // caixa orientada: centro (x,norte), comprimento w, largura h, rotação t, de y0 a y1
@@ -104,7 +104,11 @@ const Mundo = (() => {
   const sol = new THREE.DirectionalLight(0xfff3dc, Math.PI * .60), ceu = new THREE.HemisphereLight(0xe8f4ff, 0xd2c4a8, Math.PI * .66);
   sol.position.set(-.55, .95, .62); cena.add(sol, sol.target, ceu);
   const mat = material(), matDuplo = material({ side: THREE.DoubleSide });
-  const poeMalha = (m, o = {}) => { const g = new THREE.Mesh(m.geom(), o.mat || mat); g.receiveShadow = true; g.castShadow = !!o.sombra; g.matrixAutoUpdate = false; (o.em || cena).add(g); return g; };
+  // malha larga vira ladrilhos de 1,6 km que dividem os mesmos vértices: de perto, só os visíveis são desenhados
+  const LAD = 1600, ladrilho = (x, z) => (Math.floor(x / LAD) + 50) * 100 + Math.floor(z / LAD) + 50;
+  const parte = ge => { const I = ge.index.array, P = ge.attributes.position.array, M = new Map(); if (I.length < 36000 || ge.boundingSphere.radius < 1400) return [ge]; for (let i = 0; i < I.length; i += 3) { const k = ladrilho(P[I[i] * 3], P[I[i] * 3 + 2]); let l = M.get(k); if (!l) M.set(k, l = []); l.push(I[i], I[i + 1], I[i + 2]); }
+    return [...M.values()].map(l => { const g = new THREE.BufferGeometry(); for (const k in ge.attributes) g.setAttribute(k, ge.attributes[k]); g.setIndex(new THREE.BufferAttribute(new Uint32Array(l), 1)); const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of l) b.expandByPoint(v.fromArray(P, i * 3)); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); return g; }); };
+  const poeMalha = (m, o = {}) => { let pai = null; for (const ge of parte(m.geom())) { const g = new THREE.Mesh(ge, o.mat || mat); g.receiveShadow = true; g.castShadow = !!o.sombra; g.matrixAutoUpdate = false; if (pai) pai.add(g); else { pai = g; (o.em || cena).add(g); } } return pai; };
 
   // ---------- terreno ----------
   { const t = new Malha(60000), A = a => a.map(p => p.map(pares));
@@ -134,7 +138,7 @@ const Mundo = (() => {
   // ---------- rotas ----------
   class Rota { constructor(p) { this.p = p; this.s = [0]; for (let i = 1; i < p.length; i++) this.s.push(this.s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); this.L = this.s.at(-1); }
     em(s, o) { const S = this.s, P = this.p; let a = 0, b = S.length - 1; s = Math.max(0, Math.min(this.L, s)); while (b - a > 1) { const m = (a + b) >> 1; S[m] <= s ? a = m : b = m; } const l = S[b] - S[a] || 1, t = (s - S[a]) / l; o.dx = (P[b][0] - P[a][0]) / l; o.dy = (P[b][1] - P[a][1]) / l; o.x = P[a][0] + (P[b][0] - P[a][0]) * t; o.y = P[a][1] + (P[b][1] - P[a][1]) * t; return o; }
-    perto(x, y) { let m = 1e9, S = 0; for (let i = 1; i < this.p.length; i++) { const a = this.p[i - 1], b = this.p[i], l = this.s[i] - this.s[i - 1] || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l / l)), d = Math.hypot(x - a[0] - t * (b[0] - a[0]), y - a[1] - t * (b[1] - a[1])); if (d < m) { m = d; S = this.s[i - 1] + t * l; } } return { d: m, s: S }; } }
+    perto(x, y) { let m = 1e18, S = 0; for (let i = 1; i < this.p.length; i++) { const a = this.p[i - 1], b = this.p[i], l = this.s[i] - this.s[i - 1] || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l / l)), e = x - a[0] - t * (b[0] - a[0]), f = y - a[1] - t * (b[1] - a[1]), d = e * e + f * f; if (d < m) { m = d; S = this.s[i - 1] + t * l; } } return { d: Math.sqrt(m), s: S }; } }
   const rotas = {}, trens = {}; for (const k in D.rotas) rotas[k] = new Rota(pares(D.rotas[k])); for (const k in D.trens) trens[k] = new Rota(pares(D.trens[k]));
   // o traçado calculado da pera segue além da agulha e dá uma segunda volta; aqui ele termina quando fecha a primeira
   { const r = trens.pera, [x, y] = geo(-25.50583, -48.51373), ate = (a, b) => new Rota(r.p.filter((_, i) => r.s[i] >= a && r.s[i] <= b)), i = r.s.find(s => s > 3000), v = ate(i, 5200); trens.pera = ate(0, i + v.perto(x, y).s); trens.pera.agulha = ate(0, 2600).perto(x, y).s; }
@@ -173,9 +177,9 @@ const Mundo = (() => {
   Porto.ajusta(D); Casario.prepara(D, vias, Marcos.zona); const nR = D.R.length / 6, medido = Predios.serve(D); if (!medido) console.warn('dados/predios.js não corresponde a cidade.js: rode ferramentas/predios.mjs');
   const po = (x, y, A, h, c) => A > 110 && Faixa.zona(x, y) ? POEIRA[Math.floor(h * 97) % POEIRA.length] : c; // cobertura escurecida pelo pó nos terminais
   const altM = j => medido ? Predios.alt(j) : 0, corM = (j, h, senao, g) => medido ? Predios.teto(rgb, j, h, g) : senao;
-  const pertoTanque = (x, y, r) => { for (let i = 0; i < D.Tq.length; i += 4) if (Math.hypot(D.Tq[i] * U - x, D.Tq[i + 1] * U - y) < r + D.Tq[i + 2] * U) return true; return false; };
+  const pertoTanque = (x, y, r) => { for (let i = 0; i < D.Tq.length; i += 4) { const a = D.Tq[i] * U - x, b = D.Tq[i + 1] * U - y, q = r + D.Tq[i + 2] * U; if (a * a + b * b < q * q) return true; } return false; };
   const industria = D.porto.map(p => pares(p[0])).map(p => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [a, b, c, d, p]; }), naIndustria = (x, y) => y > 1250 && x < 2300 || y > 1700 || x < -1000 && y < -500 || x > -1010 && x < -300 && y > -2040 && y < -1500 || pertoTanque(x, y, 70) || industria.some(([a, b, c, d, p]) => x > a && x < b && y > c && y < d && Porto.dentro(p, x, y));
-  const praia = D.terra.map(p => pares(p[0])), firme = (x, n) => praia.some(p => Porto.dentro(p, x, n)); // terra firme, para as árvores de quintal
+  const praia = D.terra.map(p => pares(p[0])), naPraia = praia.map(Porto.porFaixas), firme = (x, n) => naPraia.some(f => f(x, n)); // terra firme, para as árvores de quintal
   Quadras.prepara(D, vias, (x, y) => Faixa.zona(x, y) || Porto.naFaixa(x, y) || industria.some(([a, b, c, d, p]) => x > a && x < b && y > c && y < d && Porto.dentro(p, x, y)) || pertoTanque(x, y, 45));
   const altZ = (x, y, j) => { const z = Marcos.zona(x, y); return z === 7 ? Math.min(7.6, altM(j)) : z === 9 ? Math.min(8.6, altM(j)) : altM(j); }; // na ilha e no Palmital só há casas e sobrados: medida maior é copa de árvore
   const torres = (j, F) => { if (medido) for (const [a, b, c, d, t, z] of Predios.torres(j)) { const x = a * U, y = b * U; if (Porto.cede(x, y) || Marcos.cede(x, y) || Marcos.zona(x, y) > 6 || c * d * U * U < 250 && Quadras.bairro(x, y)) continue; Predios.torre(lote(x, y), rgb, { x, y, w: c * U, h: d * U, t: t / 100, z: z / 4, H: hash(j + 5.7), H2: hash(j + 9.1), F, ind: naIndustria(x, y) }); } };
@@ -252,10 +256,11 @@ const Mundo = (() => {
 
   const malhasPredios = lotes.map(m => m.n && poeMalha(m, { sombra: true }));
   // ---------- árvores ----------
-  const copaG = new THREE.IcosahedronGeometry(1, 0), copaM = comLuz(new THREE.MeshLambertMaterial({ flatShading: true }));
-  { const T = []; for (let i = 0; i < D.arv.length; i += 3) if (!Porto.dentro(window.PORTO.patio.cont, D.arv[i] * U, D.arv[i + 1] * U) && !Marcos.semArvore(D.arv[i] * U, D.arv[i + 1] * U)) T.push([D.arv[i] * U, D.arv[i + 1] * U, D.arv[i + 2]]); { const seg = []; for (const v of vias) if (v.c < 5) for (let i = 1; i < v.p.length; i++) seg.push([v.p[i - 1], v.p[i], LARG[v.c] / 2 + 1.2]); const naRua = (x, n) => seg.some(([a, b, w]) => { if (x < Math.min(a[0], b[0]) - 9 || x > Math.max(a[0], b[0]) + 9 || n < Math.min(a[1], b[1]) - 9 || n > Math.max(a[1], b[1]) + 9) return false; const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (n - a[1]) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(x - a[0] - t * vx, n - a[1] - t * vy) < w; }); T.push(...[...obra.arv, ...bairros.arv].filter(a => !naRua(a[0], a[1])), ...bairros.matas); } const a = copas(T); a.frustumCulled = false; cena.add(a); }
+  const arvores = [], copaLonge = new THREE.OctahedronGeometry(1.12, 0), copaG = new THREE.IcosahedronGeometry(1, 0), // de longe, quando a copa tem poucos pixels, basta a forma simples
+    arvoresDe = longe => { for (const a of arvores) a.geometry = longe ? copaLonge : copaG; }, copaM = comLuz(new THREE.MeshLambertMaterial({ flatShading: true }));
+  { const T = []; for (let i = 0; i < D.arv.length; i += 3) if (!Porto.dentro(window.PORTO.patio.cont, D.arv[i] * U, D.arv[i + 1] * U) && !Marcos.semArvore(D.arv[i] * U, D.arv[i + 1] * U)) T.push([D.arv[i] * U, D.arv[i + 1] * U, D.arv[i + 2]]); { const seg = new Map(), q = u => Math.floor(u / 60); for (const v of vias) if (v.c < 5) for (let i = 1; i < v.p.length; i++) { const a = v.p[i - 1], b = v.p[i], s = [a, b, LARG[v.c] / 2 + 1.2]; for (let X = q(Math.min(a[0], b[0]) - 9); X <= q(Math.max(a[0], b[0]) + 9); X++) for (let N = q(Math.min(a[1], b[1]) - 9); N <= q(Math.max(a[1], b[1]) + 9); N++) { const k = X * 9999 + N, l = seg.get(k); l ? l.push(s) : seg.set(k, [s]); } } const naRua = (x, n) => (seg.get(q(x) * 9999 + q(n)) || []).some(([a, b, w]) => { const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (n - a[1]) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(x - a[0] - t * vx, n - a[1] - t * vy) < w; }); T.push(...[...obra.arv, ...bairros.arv].filter(a => !naRua(a[0], a[1])), ...bairros.matas); } const L = new Map(); for (const a of T) { const k = ladrilho(a[0], -a[1]), l = L.get(k); l ? l.push(a) : L.set(k, [a]); } for (const l of L.values()) { const a = copas(l); arvores.push(a); cena.add(a); } }
   function copas(T) { const n = T.length, a = new THREE.InstancedMesh(copaG, copaM, n), M = new THREE.Matrix4(), C = new THREE.Color(), cs = [[0x3f7f5d, 0x4f8d62, 0x36745a], [0x4c8446, 0x5b9350, 0x3f763f], [0x6fa24e, 0x7fae58, 0x5f9548], [0x4c8446, 0x5b9350, 0x477a43], [0x3a7444, 0x44814b, 0x336a40], [0x3f7f5d, 0x4f8d62, 0x36745a]];
-    for (let i = 0; i < n; i++) { const t = T[i][2], h = hash(i + .5), r = [6.5, 6.5, 2.6, 3.4, 4.2, 4.4][t] + h * [5, 5, 1.8, 2, 1.4, 2.6][t]; M.makeScale(r, r * .8, r); M.setPosition(T[i][0], t === 4 ? r * .5 + 3.4 : r * .55, -T[i][1]); a.setMatrixAt(i, M); a.setColorAt(i, C.setHex(cs[t][Math.floor(h * 3)])); } a.receiveShadow = true; return a; }
+    for (let i = 0; i < n; i++) { const t = T[i][2], h = hash(i + .5), r = [6.5, 6.5, 2.6, 3.4, 4.2, 4.4][t] + h * [5, 5, 1.8, 2, 1.4, 2.6][t]; M.makeScale(r, r * .8, r); M.setPosition(T[i][0], t === 4 ? r * .5 + 3.4 : r * .55, -T[i][1]); a.setMatrixAt(i, M); a.setColorAt(i, C.setHex(cs[t][Math.floor(h * 3)])); } a.receiveShadow = true; a.computeBoundingSphere(); return a; }
   Quadras.monta({ THREE, Malha, Rota, poeMalha, matDuplo, cena, vias, copas, firme });
 
   // ---------- fitas de rota (largura constante na tela) ----------
@@ -267,5 +272,5 @@ const Mundo = (() => {
     gr.visible = false; cena.add(gr); return fitas[nome] = gr; }
   const passagens = D.passagens.map((p, i) => ({ i, x: p[0] * U, y: p[1] * U, n: p[2] }));
   const nomes = D.nomes.map(n => ({ n: n[0], x: n[1] * U, y: n[2] * U, r: n[3] * U }));
-  return { Malha, rgb, hash, poeMalha, embarque: obra.embarque, cena, sol, ceu, luzes, comLuz, caixas, uni, uLarg, geo, paraGeo, Rota, rotas, trens, vias, trilhosV, abrePera, vagas, passagens, nomes, conta, moegao, camadas: obra.camadas, bairros, TORRES, PORTOES, BERCOS, fita, fitas, cais, lim: [X0, X1, Y0, Y1], centroMoega, malhasPredios };
+  return { arvores, arvoresDe, Malha, rgb, hash, poeMalha, embarque: obra.embarque, cena, sol, ceu, luzes, comLuz, caixas, uni, uLarg, geo, paraGeo, Rota, rotas, trens, vias, trilhosV, abrePera, vagas, passagens, nomes, conta, moegao, camadas: obra.camadas, bairros, TORRES, PORTOES, BERCOS, fita, fitas, cais, lim: [X0, X1, Y0, Y1], centroMoega, malhasPredios };
 })();
