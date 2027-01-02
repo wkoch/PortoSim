@@ -10,7 +10,8 @@ const Marcos = (() => {
   // Ilha dos Valadares: pelo meio do Itiberê, sem pegar o lado do Mercado
   const VALADARES = [[3010, -90], [3080, 40], [3215, 260], [3400, 320], [3620, 520], [3850, 700], [4150, 770], [4270, 640], [4300, 350], [4560, 20], [4200, -190], [3900, -470], [3720, -710], [3300, -690], [3080, -900], [2990, -1200], [2990, -2000], [2700, -2500], [1900, -2500], [1700, -1900], [2080, -1250], [2420, -850], [2820, -360]];
   const PALMITAL = [[1830, 425], [1595, 95], [1402, 215], [1125, -160], [1190, -345], [1284, -400], [1347, -325], [1557, -460], [2225, 91]];
-  const zona = (x, y) => dentro(ROCIO, x, y) ? 1 : dentro(CENTRO, x, y) ? 2 : dentro(GUALBERTO, x, y) ? 3 : dentro(COSTEIRA, x, y) ? 5 : dentro(VALADARES, x, y) ? 7 : dentro(PALMITAL, x, y) ? 9 : 0;
+  const ZONAS = [[ROCIO, 1], [CENTRO, 2], [GUALBERTO, 3], [COSTEIRA, 5], [VALADARES, 7], [PALMITAL, 9]].map(([p, z]) => { const X = p.map(q => q[0]), N = p.map(q => q[1]); return [Math.min(...X), Math.max(...X), Math.min(...N), Math.max(...N), p, z]; });
+  const zona = (x, y) => { for (const [a, b, c, d, p, z] of ZONAS) if (x >= a && x <= b && y >= c && y <= d && dentro(p, x, y)) return z; return 0; };
   const FACHADAS = [[441, 2090, 34], [436, 2108, 26], [2684, 450, 26], [2476, 281, 20], [2894, 965, 28], [2773, 210, 40], [2776, 1010, 46], [2918, 274, 30], [2935, 510, 22], [2930, 450, 20], [2882, 408, 34], [3068, 610, 26], [1810, 2243, 24], [3100, 698, 18], [2672, 737, 28], [2877, 385, 40]];
   FACHADAS.push(...Lugares.FACHADAS);
   const CASAS = []; // casas do Rocio: [x, n, comprimento, largura, giro, i]

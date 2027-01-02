@@ -25,7 +25,7 @@ const Porto = (() => {
   const MUROS = O.muros.flatMap(m => m[1] !== 'faixa' ? [m] : [[m[0], 'faixa', 0, [...m[3].slice(4, 9), [1583.5, 2438.2], [1586, 2450]]], [m[0], 'faixa', 0, [[1656, 2445], [1655.4, 2431.6], ...m[3].slice(9, 13), [2061.8, 2397.1], [2082.4, 2398.4], [2082.4, 2421.5], [2113.6, 2422], [2114.6, 2400], ...m[3].slice(18)]]]);
   // o mapa junta o prédio de controle do Portão 4 ao armazém vizinho; aqui o armazém começa 12 m adiante
   const ajusta = D => { const R = D.R, U = D.u; for (let i = 0; i < R.length; i += 6) if (R[i + 5] === 3 && Math.hypot(R[i] * U - 2198, R[i + 1] * U - 2427) < 5) { R[i] += 15 / U; R[i + 1] += 1.5 / U; R[i + 2] -= 6 / U; } };
-  const cede = (x, y) => CEDE.some(c => Math.hypot(x - c[0], y - c[1]) < c[2]) || dentro(PATIO, x, y) || Faixa.cede(x, y);
+  const cede = (x, y) => CEDE.some(c => { const a = x - c[0], b = y - c[1]; return a * a + b * b < c[2] * c[2]; }) || dentro(PATIO, x, y) || Faixa.cede(x, y);
   const naFaixa = (() => { const m = O.muros[0][3], p = [...m, [3122, 2700], [905, 2720]]; return (x, y) => x > 900 && x < 3125 && y > 2380 && dentro(p, x, y); })();
   const noSilo = (x, y) => dentro(area('PAR25'), x, y);
 
@@ -86,7 +86,7 @@ const Porto = (() => {
     for (const [nome, tipo, fechado, pts] of MUROS) { const p = fechado ? [...pts, pts[0]] : pts, novos = [];  let atual = [];
       const fecha = () => { if (atual.length > 1) novos.push(atual); atual = []; };
       for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < .5) continue; const cortes = [];
-        for (const [c, d, r] of segs) { const ex = d[0] - c[0], ey = d[1] - c[1], z = dx * ey - dy * ex; if (Math.abs(z) < .3 * L * Math.hypot(ex, ey)) continue; const u = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / z, w = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / z; if (u < 0 || u > 1 || w < 0 || w > 1) continue; const f = r / Math.max(.45, Math.abs(z) / L / Math.hypot(ex, ey)) / L; cortes.push([u - f, u + f]); }
+        const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), n0 = Math.min(a[1], b[1]), n1 = Math.max(a[1], b[1]); for (const [c, d, r] of segs) { if (c[0] < x0 && d[0] < x0 || c[0] > x1 && d[0] > x1 || c[1] < n0 && d[1] < n0 || c[1] > n1 && d[1] > n1) continue; const ex = d[0] - c[0], ey = d[1] - c[1], z = dx * ey - dy * ex; if (Math.abs(z) < .3 * L * Math.hypot(ex, ey)) continue; const u = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / z, w = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / z; if (u < 0 || u > 1 || w < 0 || w > 1) continue; const f = r / Math.max(.45, Math.abs(z) / L / Math.hypot(ex, ey)) / L; cortes.push([u - f, u + f]); }
         for (const [g, r] of G) { const u = Math.max(0, Math.min(1, ((g[0] - a[0]) * dx + (g[1] - a[1]) * dy) / L / L)), d = Math.hypot(a[0] + dx * u - g[0], a[1] + dy * u - g[1]); if (d < (r > 10 ? 14 : 17)) cortes.push([u - r / L, u + r / L]); }
         cortes.sort((q, w) => q[0] - w[0]); let u = 0; if (!atual.length) atual = [a]; for (const [q, w] of cortes) { if (w <= u) continue; if (q > u) { const e = [a[0] + dx * q, a[1] + dy * q]; if (!atual.length) atual = [[a[0] + dx * u, a[1] + dy * u]]; atual.push(e); pilares.push([e, tipo]); fecha(); } else atual = []; u = Math.min(1, w); if (u < 1) pilares.push([[a[0] + dx * u, a[1] + dy * u], tipo]); }
         if (u < 1) { if (!atual.length) atual = [[a[0] + dx * u, a[1] + dy * u]]; atual.push(b); } else fecha(); }
